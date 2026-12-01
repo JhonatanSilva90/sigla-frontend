@@ -9,7 +9,8 @@ import {
   Alert,
   CircularProgress,
 } from "@mui/material";
-import { DateField, FormField } from "@/shared/components";
+import { DateField } from "@/shared/components/DateField/DateField";
+import { FormField } from "@/shared/components/FormField/FormField";
 import styles from "./UserForm.module.scss";
 import { useEffect, useState } from "react";
 import type { Role } from "@/shared/auth/roles";

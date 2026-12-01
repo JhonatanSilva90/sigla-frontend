@@ -36,10 +36,15 @@ A Vite informa no terminal a URL local disponível, normalmente `http://localhos
 ### Verificação e build
 
 ```bash
+npm test
+npm run test:coverage
 npm run lint
 npm run build
 npm run preview
 ```
+
+Os testes Vitest ficam junto aos módulos e componentes correspondentes, com arquivos `.test.ts` ou `.test.tsx`.
+Durante o desenvolvimento, use `npm run test:watch` para reexecutar os testes ao salvar arquivos.
 
 ## Arquitetura geral
 

@@ -1,0 +1,173 @@
+import axios from "axios";
+import { api } from "@/services/api";
+import type { License } from "./types";
+
+interface ProtocolDocumentResponse {
+  id: string;
+  categoryId: string;
+  nome: string;
+  nomeArquivo: string;
+  tipo: string;
+  dataUpload: string;
+}
+
+interface ProtocolResponse {
+  id: string;
+  processo: string;
+  activityId: string;
+  empreendimento: string;
+  tipoLicenca: string;
+  status: License["status"];
+  dataProtocolo: string;
+  descricao: string;
+  protocolOwnerId: string;
+  protocolOwnerName: string;
+  protocolOwnerEmail: string;
+  protocolOwnerCpf: string | null;
+  documentos: ProtocolDocumentResponse[];
+}
+
+export interface ProtocolDocumentInput {
+  categoryId: string;
+  name: string;
+  file: File;
+}
+
+export interface CreateProtocolInput {
+  activityId: string;
+  activityName: string;
+  licenseType: string;
+  protocolDate: string;
+  description: string;
+  documents: ProtocolDocumentInput[];
+}
+
+function toLicense(protocol: ProtocolResponse): License {
+  return {
+    id: protocol.id,
+    processo: protocol.processo,
+    empreendimento: protocol.empreendimento,
+    tipoLicenca: protocol.tipoLicenca,
+    status: protocol.status,
+    validade: "",
+    dataProtocolo: protocol.dataProtocolo,
+    protocolOwnerId: protocol.protocolOwnerId,
+    protocolOwnerName: protocol.protocolOwnerName,
+    cliente: {
+      nome: "Cliente não informado",
+      cpf: "",
+      email: "",
+      telefone: "",
+    },
+    responsavelTecnico: {
+      nome: protocol.protocolOwnerName,
+      cpf: protocol.protocolOwnerCpf ?? "",
+      rg: "",
+      sexo: "",
+      dataNascimento: "",
+      naturalidade: "",
+      nacionalidade: "",
+      profissao: "",
+      conselho: "",
+      registroConselho: "",
+      especializacoes: "",
+      telefone: "",
+      celular: "",
+      email: protocol.protocolOwnerEmail,
+      endereco: "",
+      numero: "",
+      bairro: "",
+      municipio: "",
+      cep: "",
+    },
+    tramitacoes: [
+      {
+        data: protocol.dataProtocolo,
+        descricao: protocol.descricao || "Protocolo criado",
+        orgao: "Órgão Ambiental",
+      },
+    ],
+    documentos: protocol.documentos.map((document) => ({
+      id: document.id,
+      nome: document.nome,
+      tipo: document.tipo,
+      url: `/licenses/mine/${protocol.id}/documents/${document.id}`,
+      dataUpload: document.dataUpload,
+      originalName: document.nomeArquivo,
+    })),
+    observacoes: protocol.descricao,
+    titulosEmitidos: [],
+    andamentoProcesso: [
+      { nome: "Protocolo", concluido: true, data: protocol.dataProtocolo },
+      { nome: "Análise Técnica", concluido: false },
+      { nome: "Notificação de Pendências", concluido: false },
+      { nome: "Realização de Vistoria", concluido: false },
+      { nome: "Emissão da Licença", concluido: false },
+    ],
+    zipDocumentosUrl: "",
+  };
+}
+
+export function getProtocolApiError(error: unknown): string {
+  if (axios.isAxiosError<{ error?: string; message?: string }>(error)) {
+    return (
+      error.response?.data?.error ??
+      error.response?.data?.message ??
+      error.message ??
+      "Não foi possível concluir a operação com o protocolo."
+    );
+  }
+
+  return error instanceof Error
+    ? error.message
+    : "Não foi possível concluir a operação com o protocolo.";
+}
+
+export async function createProtocol(
+  input: CreateProtocolInput,
+): Promise<License> {
+  const formData = new FormData();
+  formData.append(
+    "metadata",
+    JSON.stringify({
+      activityId: input.activityId,
+      activityName: input.activityName,
+      licenseType: input.licenseType,
+      protocolDate: input.protocolDate,
+      description: input.description,
+      documents: input.documents.map(({ categoryId, name }) => ({
+        categoryId,
+        name,
+      })),
+    }),
+  );
+  input.documents.forEach(({ file }) => formData.append("documents", file));
+
+  const response = await api.post<ProtocolResponse>("/licenses", formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return toLicense(response.data);
+}
+
+export async function listMyProtocols(): Promise<License[]> {
+  const response = await api.get<ProtocolResponse[]>("/licenses/mine");
+  return response.data.map(toLicense);
+}
+
+export async function getMyProtocol(id: string): Promise<License> {
+  const response = await api.get<ProtocolResponse>(
+    `/licenses/mine/${encodeURIComponent(id)}`,
+  );
+  return toLicense(response.data);
+}
+
+export async function downloadProtocolDocument(
+  licenseId: string,
+  documentId: string,
+): Promise<Blob> {
+  const response = await api.get<Blob>(
+    `/licenses/mine/${encodeURIComponent(licenseId)}/documents/${encodeURIComponent(documentId)}`,
+    { responseType: "blob" },
+  );
+  return response.data;
+}

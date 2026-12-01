@@ -1,0 +1,140 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const { apiMock } = vi.hoisted(() => ({
+  apiMock: {
+    get: vi.fn(),
+    post: vi.fn(),
+  },
+}));
+
+vi.mock("@/services/api", () => ({ api: apiMock }));
+
+import {
+  createProtocol,
+  downloadProtocolDocument,
+  getMyProtocol,
+  getProtocolApiError,
+  listMyProtocols,
+} from "./remoteApi";
+
+const protocolResponse = {
+  id: "c345e4a4-a28c-4c46-9e55-bde14a3df457",
+  processo: "SIGLA-2026-AB12CD34",
+  activityId: "activity-1",
+  empreendimento: "Atividade de teste",
+  tipoLicenca: "Licença Prévia",
+  status: "PROTOCOLADO" as const,
+  dataProtocolo: "2026-12-01",
+  descricao: "Descrição do protocolo",
+  protocolOwnerId: "owner-1",
+  protocolOwnerName: "Ana Teipal",
+  protocolOwnerEmail: "ana@example.com",
+  protocolOwnerCpf: "123.456.789-10",
+  documentos: [
+    {
+      id: "document-1",
+      categoryId: "category-1",
+      nome: "Documento obrigatório",
+      nomeArquivo: "arquivo.pdf",
+      tipo: "application/pdf",
+      dataUpload: "2026-12-01T12:00:00.000Z",
+    },
+  ],
+};
+
+describe("remote protocol API", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("sends protocol details and files as multipart data", async () => {
+    apiMock.post.mockResolvedValue({ data: protocolResponse });
+    const file = new File(["content"], "arquivo.pdf", {
+      type: "application/pdf",
+    });
+
+    const result = await createProtocol({
+      activityId: "activity-1",
+      activityName: "Atividade de teste",
+      licenseType: "Licença Prévia",
+      protocolDate: "2026-12-01",
+      description: "Descrição do protocolo",
+      documents: [
+        {
+          categoryId: "category-1",
+          name: "Documento obrigatório",
+          file,
+        },
+      ],
+    });
+
+    expect(apiMock.post).toHaveBeenCalledWith(
+      "/licenses",
+      expect.any(FormData),
+      { headers: { "Content-Type": "multipart/form-data" } },
+    );
+    const formData = apiMock.post.mock.calls[0][1] as FormData;
+    expect(JSON.parse(formData.get("metadata") as string)).toEqual({
+      activityId: "activity-1",
+      activityName: "Atividade de teste",
+      licenseType: "Licença Prévia",
+      protocolDate: "2026-12-01",
+      description: "Descrição do protocolo",
+      documents: [
+        { categoryId: "category-1", name: "Documento obrigatório" },
+      ],
+    });
+    expect(formData.getAll("documents")).toEqual([file]);
+    expect(result.processo).toBe("SIGLA-2026-AB12CD34");
+    expect(result.dataProtocolo).toBe("2026-12-01");
+    expect(result.validade).toBe("");
+    expect(result.protocolOwnerId).toBe("owner-1");
+    expect(result.documentos[0]).toMatchObject({
+      id: "document-1",
+      originalName: "arquivo.pdf",
+      url: `/licenses/mine/${protocolResponse.id}/documents/document-1`,
+    });
+  });
+
+  it("lists and retrieves only the authenticated user's protocols", async () => {
+    apiMock.get
+      .mockResolvedValueOnce({ data: [protocolResponse] })
+      .mockResolvedValueOnce({ data: protocolResponse });
+
+    const listed = await listMyProtocols();
+    const retrieved = await getMyProtocol("id/with/slashes");
+
+    expect(apiMock.get).toHaveBeenNthCalledWith(1, "/licenses/mine");
+    expect(apiMock.get).toHaveBeenNthCalledWith(
+      2,
+      "/licenses/mine/id%2Fwith%2Fslashes",
+    );
+    expect(listed).toHaveLength(1);
+    expect(retrieved.id).toBe(protocolResponse.id);
+  });
+
+  it("downloads a document as a blob using the protected endpoint", async () => {
+    const document = new Blob(["document"]);
+    apiMock.get.mockResolvedValue({ data: document });
+
+    await expect(
+      downloadProtocolDocument("license/id", "document/id"),
+    ).resolves.toBe(document);
+    expect(apiMock.get).toHaveBeenCalledWith(
+      "/licenses/mine/license%2Fid/documents/document%2Fid",
+      { responseType: "blob" },
+    );
+  });
+
+  it("extracts API messages and provides a fallback for unknown errors", () => {
+    const apiError = Object.assign(new Error("Request failed"), {
+      isAxiosError: true,
+      response: { data: { error: "Protocol could not be saved" } },
+    });
+
+    expect(getProtocolApiError(apiError)).toBe("Protocol could not be saved");
+    expect(getProtocolApiError("unknown")).toBe(
+      "Não foi possível concluir a operação com o protocolo.",
+    );
+  });
+});

@@ -2,7 +2,7 @@
 
 Frontend do **Sistema Integrado de Gestão de Licenças Ambientais (SIGLA)**. O projeto organiza o protocolo, acompanhamento, análise e emissão de licenças ambientais por perfil de usuário.
 
-> Estado atual: protótipo funcional em React. Autenticação e gestão de usuários já usam a API do backend; licenças e outros fluxos ainda usam dados simulados ou mocks locais.
+> Estado atual: protótipo funcional em React. Autenticação e gestão de usuários usam a API do backend. A criação e o rastreamento inicial de protocolos pelo Responsável Técnico também são reais; os demais fluxos de licença ainda usam mocks locais.
 
 ## Tecnologias
 
@@ -102,12 +102,11 @@ A tela de login valida as credenciais no backend. É necessário iniciar a API e
 
 ### Gestão de licenças
 
-A tela de acompanhamento permite:
+As telas gerais de licenças ainda usam dados mockados para:
 
 - Filtrar licenças por status
 - Paginar resultados
 - Abrir os detalhes de um processo
-- Criar licença pelo fluxo de protocolo
 - Permitir ao responsável técnico editar o protocolo que ele criou
 - Permitir ao coordenador corrigir status, validade e observações administrativas
 - Exibir edição apenas para os perfis e usuários autorizados
@@ -115,7 +114,7 @@ A tela de acompanhamento permite:
 - Alterar o status persistido no mock
 - Atribuir analista a processos protocolados
 
-Os dados iniciais vêm de `src/shared/components/LicenseTable/mocks/licenses.mock.ts` e são persistidos no `localStorage` pela API mockada em `src/shared/components/LicenseTable/api.ts`.
+Os dados dessas telas vêm de `src/shared/components/LicenseTable/mocks/licenses.mock.ts` e são persistidos no `localStorage` pela API mockada em `src/shared/components/LicenseTable/api.ts`. A criação de protocolo e a tela de rastreamento do Responsável Técnico já usam os endpoints reais descritos abaixo.
 
 Os detalhes de uma licença apresentam:
 
@@ -146,11 +145,11 @@ O responsável técnico pode selecionar:
 - Documentos obrigatórios
 - Arquivos anexados
 
-Os tipos de atividade, licença e documentos são definidos em `src/shared/data/licenciamentoCatalog.ts`. Arquivos anexados são convertidos para persistência mockada no `localStorage` e vinculados ao documento da licença.
+Os tipos de atividade, licença e documentos são definidos em `src/shared/data/licenciamentoCatalog.ts`. O formulário envia os metadados e anexos em `multipart/form-data`; o backend gera o número do processo, grava os metadados no PostgreSQL e salva os arquivos no diretório privado configurado por `UPLOADS_DIR`.
 
 ### Rastreamento
 
-A tela de rastreamento lista as licenças protocoladas pelo responsável técnico autenticado. Os registros podem abrir detalhes ou entrar na edição do protocolo próprio.
+A tela de rastreamento lista somente os protocolos reais pertencentes ao Responsável Técnico autenticado. A consulta de detalhes e o download de anexos também passam pelo backend. A edição do protocolo real ainda não está integrada.
 
 No detalhe, o andamento é exibido por timeline e inclui os status: Protocolado, Em Análise, Notificação de Pendências, Realização de Vistoria e Licença Emitida.
 
@@ -220,9 +219,9 @@ Datas vencidas são calculadas a partir dos dados mockados; nenhum contador é d
 - Layout com tema MUI
 - Login real e verificação de sessão com o backend
 - CRUD real de usuários com autorização por perfil
-- CRUD mockado de licenças
-- Detalhes de licenças persistidos no `localStorage`
-- Fluxo visual de protocolo
+- Fluxo real de criação, listagem e consulta de protocolos para o Responsável Técnico
+- Upload e download protegido de anexos do protocolo
+- Demais operações de licença ainda mockadas
 - Fluxo visual de parecer técnico
 - Envio visual de processo para análise
 - Notificações derivadas dos mocks
@@ -232,14 +231,14 @@ Datas vencidas são calculadas a partir dos dados mockados; nenhum contador é d
 
 - Sessão baseada em cookie HTTP-only ou token seguro
 - Logout funcional
-- Persistência real de licenças e pareceres no backend
-- Upload real de documentos
+- Integração real das telas gerais de licença e do fluxo de coordenação
+- Persistência de tramitações, atribuições, pareceres e títulos no backend
 - Dados de histórico e tramitações vindos da API
 - Ações restantes dos menus contextuais
 - Loading, erros e mensagens vindos da API
 - Tratamento de sessão expirada
 - Renovação de token e interceptor para respostas `401`
-- Testes automatizados
+- Ampliar testes automatizados para os fluxos restantes
 - Code splitting e otimização do tamanho do bundle
 
 ## Configuração HTTP

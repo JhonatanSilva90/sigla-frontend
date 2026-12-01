@@ -9,7 +9,9 @@ import {
   Typography,
   CircularProgress,
 } from "@mui/material";
-import { FormField, DateField, FileUpload } from "@/shared/components";
+import { FormField } from "@/shared/components/FormField/FormField";
+import { DateField } from "@/shared/components/DateField/DateField";
+import { FileUpload } from "@/shared/components/FileUpload/FileUpload";
 import styles from "./ProtocolForm.module.scss";
 import { useState } from "react";
 import { ATIVIDADES, LICENSE_TYPES } from "@/shared/data/licenciamentoCatalog";
@@ -17,16 +19,10 @@ import type {
   AtividadeLicenciada,
   TipoLicenca,
 } from "@/shared/types/licenciamento.types";
-import { createLicense } from "@/shared/components/LicenseTable/api";
-import type {
-  DocumentFile,
-  License,
-} from "@/shared/components/LicenseTable/types";
-import { useAuth } from "@/shared/auth/auth-context";
+import { createProtocol, getProtocolApiError } from "@/shared/components/LicenseTable/remoteApi";
 
 export function ProtocolForm() {
-  const { user } = useAuth();
-  const [form, setForm] = useState({ protocolo: "", data: "", descricao: "" });
+  const [form, setForm] = useState({ data: "", descricao: "" });
   const [licenseType, setLicenseType] = useState<TipoLicenca | "">("");
   const [activityId, setActivityId] = useState<string>("");
   const [files, setFiles] = useState<Record<string, File | null>>({});
@@ -40,95 +36,40 @@ export function ProtocolForm() {
   }
 
   async function handleSubmit() {
+    if (!atividade || !licenseType || !form.data) return;
+
     setLoading(true);
     setError("");
     setSuccess("");
 
     try {
-    const atividadeNome = atividade?.nome ?? "Atividade não informada";
+      const requiredDocuments = documentos.filter((doc) => doc.obrigatorio);
+      const missingDocument = requiredDocuments.find((doc) => !files[doc.id]);
+      if (missingDocument) {
+        throw new Error(`Anexe o documento obrigatório: ${missingDocument.nome}`);
+      }
 
-    const requiredDocuments = documentos.filter((doc) => doc.obrigatorio);
-    const missingDocument = requiredDocuments.find((doc) => !files[doc.id]);
-    if (missingDocument) {
-      throw new Error(`Anexe o documento obrigatório: ${missingDocument.nome}`);
-    }
-
-    const uploadedDocuments: DocumentFile[] = [];
-    for (const documento of documentos) {
-      const file = files[documento.id];
-      if (!file) continue;
-
-      const url = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result));
-        reader.onerror = () => reject(new Error("Não foi possível ler o arquivo."));
-        reader.readAsDataURL(file);
+      await createProtocol({
+        activityId: atividade.id,
+        activityName: atividade.nome,
+        licenseType,
+        protocolDate: form.data,
+        description: form.descricao,
+        documents: documentos.flatMap((documento) => {
+          const file = files[documento.id];
+          return file
+            ? [{ categoryId: documento.id, name: documento.nome, file }]
+            : [];
+        }),
       });
 
-      uploadedDocuments.push({
-        id: documento.id,
-        nome: documento.nome,
-        tipo: file.type || "Arquivo",
-        url,
-        dataUpload: form.data,
-      });
-    }
-
-    const license: Omit<License, "id"> = {
-      processo: form.protocolo || "PROTO-PENDENTE",
-      empreendimento: atividadeNome,
-      tipoLicenca: licenseType || "Licença Ambiental",
-      status: "PROTOCOLADO",
-      protocolOwnerId: user?.id,
-      protocolOwnerName: user?.name,
-      validade: form.data,
-      cliente: {
-        nome: "Cliente não informado",
-        cpf: "",
-        email: "",
-        telefone: "",
-      },
-      responsavelTecnico: {
-        nome: "",
-        cpf: "",
-        rg: "",
-        sexo: "",
-        dataNascimento: "",
-        naturalidade: "",
-        nacionalidade: "",
-        profissao: "",
-        conselho: "",
-        registroConselho: "",
-        especializacoes: "",
-        telefone: "",
-        celular: "",
-        email: "",
-        endereco: "",
-        numero: "",
-        bairro: "",
-        municipio: "",
-        cep: "",
-      },
-      tramitacoes: [{ data: form.data, descricao: form.descricao, orgao: "Órgão Ambiental" }],
-      documentos: uploadedDocuments,
-      observacoes: form.descricao,
-      titulosEmitidos: [],
-      andamentoProcesso: [{ nome: "Protocolo", concluido: true, data: form.data }],
-      zipDocumentosUrl: "",
-    };
-
-    await createLicense(license);
-    setForm({ protocolo: "", data: "", descricao: "" });
-    setLicenseType("");
-    setActivityId("");
-    setFiles({});
-    setSuccess("Licença protocolada com sucesso.");
+      setForm({ data: "", descricao: "" });
+      setLicenseType("");
+      setActivityId("");
+      setFiles({});
+      setSuccess("Licença protocolada com sucesso.");
     } catch (submitError) {
-      setError(
-        submitError instanceof Error
-          ? submitError.message
-          : "Não foi possível protocolar a licença.",
-      );
+      setError(getProtocolApiError(submitError));
     } finally {
       setLoading(false);
     }
@@ -242,6 +183,7 @@ export function ProtocolForm() {
                   label="Anexo"
                   file={files[doc.id] || null}
                   onChange={(f) => handleFileChange(doc.id, f)}
+                  accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.txt"
                 />
               </Box>
             </Box>

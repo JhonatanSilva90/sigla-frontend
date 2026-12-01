@@ -1,40 +1,47 @@
 import { useEffect, useState } from "react";
-import { Box, Button, Stack, Typography } from "@mui/material";
-import { useNavigate } from "react-router-dom";
 import {
-  DataTable,
-  LicenseStepper,
-  type Column,
-} from "@/shared/components";
-import { listLicenses } from "@/shared/components/LicenseTable/api";
+  Alert,
+  Box,
+  Button,
+  CircularProgress,
+  Stack,
+  Typography,
+} from "@mui/material";
+import { useNavigate } from "react-router-dom";
+import { DataTable } from "@/shared/components/DataTable/DataTable";
+import type { Column } from "@/shared/components/DataTable/types";
+import { LicenseStepper } from "@/shared/components/LicenseStepper/LicenseStepper";
+import {
+  getProtocolApiError,
+  listMyProtocols,
+} from "@/shared/components/LicenseTable/remoteApi";
 import type { License } from "@/shared/components/LicenseTable/types";
-import { useAuth } from "@/shared/auth/auth-context";
-import { canEditOriginalProtocol } from "@/shared/auth/roleUtils";
 import styles from "./LicenseTracker.module.scss";
 
 export function LicenseTracker() {
   const navigate = useNavigate();
-  const { user } = useAuth();
   const [items, setItems] = useState<License[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     let mounted = true;
 
-    listLicenses().then((licenses) => {
-      if (!mounted) return;
-      setItems(
-        licenses.filter(
-          (license) =>
-            license.protocolOwnerId === user?.id &&
-            canEditOriginalProtocol(user, license.protocolOwnerId),
-        ),
-      );
-    });
+    listMyProtocols()
+      .then((licenses) => {
+        if (mounted) setItems(licenses);
+      })
+      .catch((cause: unknown) => {
+        if (mounted) setError(getProtocolApiError(cause));
+      })
+      .finally(() => {
+        if (mounted) setLoading(false);
+      });
 
     return () => {
       mounted = false;
     };
-  }, [user]);
+  }, []);
 
   const columns: Column<License>[] = [
     {
@@ -52,9 +59,9 @@ export function LicenseTracker() {
       width: "35%",
     },
     {
-      key: "validade",
-      header: "Validade",
-      render: (license) => license.validade || "-",
+      key: "dataProtocolo",
+      header: "Data do Protocolo",
+      render: (license) => license.dataProtocolo || "-",
       align: "center",
       width: "20%",
     },
@@ -65,23 +72,12 @@ export function LicenseTracker() {
         <Stack direction="row" spacing={1} justifyContent="flex-end">
           <Button
             size="small"
-            onClick={() => navigate(`/licenses/${license.id}`)}
+            onClick={() =>
+              navigate(`/technical-responsible/licenses/${license.id}`)
+            }
           >
             Ver
           </Button>
-          {canEditOriginalProtocol(user, license.protocolOwnerId) && (
-            <Button
-              size="small"
-              variant="outlined"
-              onClick={() =>
-                navigate(
-                  `/technical-responsible/licenses/${license.id}/edit`,
-                )
-              }
-            >
-              Editar
-            </Button>
-          )}
         </Stack>
       ),
       align: "right",
@@ -92,8 +88,15 @@ export function LicenseTracker() {
   return (
     <Box className={styles.container}>
       <Typography variant="h6">Acompanhamento de Licenças</Typography>
+      {error && <Alert severity="error">{error}</Alert>}
       <Box className={styles.tableWrap}>
-        <DataTable columns={columns} data={items} rowKey={(r) => r.id} />
+        {loading ? (
+          <Box display="flex" justifyContent="center" py={4}>
+            <CircularProgress />
+          </Box>
+        ) : (
+          <DataTable columns={columns} data={items} rowKey={(r) => r.id} />
+        )}
       </Box>
     </Box>
   );

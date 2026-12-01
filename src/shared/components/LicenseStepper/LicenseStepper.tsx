@@ -1,12 +1,10 @@
 import { Stepper, Step, StepLabel } from "@mui/material";
 import type { LicenseStatus } from "@/shared/components/LicenseTable/types";
-import {
-  AssignmentTurnedIn,
-  Search,
-  ReportProblem,
-  FactCheck,
-  Verified,
-} from "@mui/icons-material";
+import AssignmentTurnedIn from "@mui/icons-material/AssignmentTurnedIn";
+import Search from "@mui/icons-material/Search";
+import ReportProblem from "@mui/icons-material/ReportProblem";
+import FactCheck from "@mui/icons-material/FactCheck";
+import Verified from "@mui/icons-material/Verified";
 import type { StepIconProps } from "@mui/material/StepIcon";
 import styles from "./LicenseStepper.module.scss";
 

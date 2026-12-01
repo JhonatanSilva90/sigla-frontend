@@ -40,6 +40,7 @@ export interface DocumentFile {
   tipo: string;
   url: string;
   dataUpload: string;
+  originalName?: string;
 }
 
 export interface IssuedTitle {
@@ -101,6 +102,7 @@ export interface License {
   tipoLicenca: string;
   status: LicenseStatus;
   validade: string;
+  dataProtocolo?: string;
 
   cliente: {
     nome: string;

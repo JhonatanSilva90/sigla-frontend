@@ -1,0 +1,119 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { ProtocolDetails } from "./ProtocolDetails";
+import { LicenseTracker } from "./LicenseTracker";
+import type { License } from "@/shared/components/LicenseTable/types";
+
+const { listMyProtocolsMock, getMyProtocolMock } = vi.hoisted(() => ({
+  listMyProtocolsMock: vi.fn(),
+  getMyProtocolMock: vi.fn(),
+}));
+
+vi.mock("@/shared/components/LicenseTable/remoteApi", () => ({
+  listMyProtocols: listMyProtocolsMock,
+  getMyProtocol: getMyProtocolMock,
+  getProtocolApiError: (error: unknown) =>
+    error instanceof Error ? error.message : "Request failed",
+  downloadProtocolDocument: vi.fn(),
+}));
+
+const protocol: License = {
+  id: "c345e4a4-a28c-4c46-9e55-bde14a3df457",
+  processo: "SIGLA-2026-AB12CD34",
+  empreendimento: "Atividade de teste",
+  tipoLicenca: "Licença Prévia",
+  status: "PROTOCOLADO",
+  validade: "",
+  dataProtocolo: "2026-12-01",
+  protocolOwnerId: "owner-1",
+  protocolOwnerName: "Ana Teipal",
+  cliente: { nome: "", cpf: "", email: "", telefone: "" },
+  responsavelTecnico: {
+    nome: "Ana Teipal",
+    cpf: "",
+    rg: "",
+    sexo: "",
+    dataNascimento: "",
+    naturalidade: "",
+    nacionalidade: "",
+    profissao: "",
+    conselho: "",
+    registroConselho: "",
+    especializacoes: "",
+    telefone: "",
+    celular: "",
+    email: "ana@example.com",
+    endereco: "",
+    numero: "",
+    bairro: "",
+    municipio: "",
+    cep: "",
+  },
+  tramitacoes: [],
+  documentos: [],
+  observacoes: "Descrição do protocolo",
+  titulosEmitidos: [],
+  andamentoProcesso: [],
+  zipDocumentosUrl: "",
+};
+
+describe("technical responsible protocol flow", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    listMyProtocolsMock.mockResolvedValue([protocol]);
+    getMyProtocolMock.mockResolvedValue(protocol);
+  });
+
+  it("retrieves a protocol from the tracker and displays its details", async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/technical-responsible/tracker"]}>
+        <Routes>
+          <Route
+            path="/technical-responsible/tracker"
+            element={<LicenseTracker />}
+          />
+          <Route
+            path="/technical-responsible/licenses/:id"
+            element={<ProtocolDetails />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText(protocol.processo)).toBeInTheDocument();
+    expect(listMyProtocolsMock).toHaveBeenCalledOnce();
+
+    await user.click(screen.getByRole("button", { name: "Ver" }));
+
+    expect(
+      await screen.findByText("Descrição do protocolo"),
+    ).toBeInTheDocument();
+    expect(getMyProtocolMock).toHaveBeenCalledWith(protocol.id);
+    expect(screen.getByText("Atividade de teste")).toBeInTheDocument();
+  });
+
+  it("shows a clear error if the protocol cannot be retrieved", async () => {
+    getMyProtocolMock.mockRejectedValue(new Error("Protocol not found"));
+    render(
+      <MemoryRouter
+        initialEntries={[
+          `/technical-responsible/licenses/${protocol.id}`,
+        ]}
+      >
+        <Routes>
+          <Route
+            path="/technical-responsible/licenses/:id"
+            element={<ProtocolDetails />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Protocol not found",
+    );
+  });
+});

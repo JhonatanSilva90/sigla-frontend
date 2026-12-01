@@ -1,0 +1,164 @@
+import { useEffect, useState } from "react";
+import {
+  Alert,
+  Box,
+  Button,
+  CircularProgress,
+  Paper,
+  Stack,
+  Typography,
+} from "@mui/material";
+import { useNavigate, useParams } from "react-router-dom";
+import {
+  downloadProtocolDocument,
+  getMyProtocol,
+  getProtocolApiError,
+} from "@/shared/components/LicenseTable/remoteApi";
+import {
+  LICENSE_STATUS_LABEL,
+  type DocumentFile,
+  type License,
+} from "@/shared/components/LicenseTable/types";
+
+export function ProtocolDetails() {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const [protocol, setProtocol] = useState<License>();
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [downloadingDocumentId, setDownloadingDocumentId] = useState("");
+
+  useEffect(() => {
+    let mounted = true;
+
+    if (!id) {
+      setError("Identificador do protocolo não informado.");
+      setLoading(false);
+      return;
+    }
+
+    getMyProtocol(id)
+      .then((result) => {
+        if (mounted) setProtocol(result);
+      })
+      .catch((cause: unknown) => {
+        if (mounted) setError(getProtocolApiError(cause));
+      })
+      .finally(() => {
+        if (mounted) setLoading(false);
+      });
+
+    return () => {
+      mounted = false;
+    };
+  }, [id]);
+
+  async function handleDownload(document: DocumentFile) {
+    if (!id) return;
+
+    setDownloadingDocumentId(document.id);
+    setError("");
+    try {
+      const file = await downloadProtocolDocument(id, document.id);
+      const downloadUrl = URL.createObjectURL(file);
+      const link = window.document.createElement("a");
+      link.href = downloadUrl;
+      link.download = document.originalName ?? document.nome;
+      window.document.body.append(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+    } catch (cause: unknown) {
+      setError(getProtocolApiError(cause));
+    } finally {
+      setDownloadingDocumentId("");
+    }
+  }
+
+  if (loading) {
+    return (
+      <Box display="flex" justifyContent="center" py={4}>
+        <CircularProgress />
+      </Box>
+    );
+  }
+
+  if (!protocol) {
+    return (
+      <Stack spacing={2}>
+        {error && <Alert severity="error">{error}</Alert>}
+        <Button
+          variant="outlined"
+          onClick={() => navigate("/technical-responsible/tracker")}
+        >
+          Voltar ao acompanhamento
+        </Button>
+      </Stack>
+    );
+  }
+
+  return (
+    <Stack spacing={2}>
+      {error && <Alert severity="error">{error}</Alert>}
+      <Button
+        sx={{ alignSelf: "flex-start" }}
+        onClick={() => navigate("/technical-responsible/tracker")}
+      >
+        Voltar ao acompanhamento
+      </Button>
+      <Typography variant="h5">Processo {protocol.processo}</Typography>
+      <Paper sx={{ p: 3 }}>
+        <Stack spacing={1}>
+          <Typography>
+            <strong>Atividade:</strong> {protocol.empreendimento}
+          </Typography>
+          <Typography>
+            <strong>Tipo de licença:</strong> {protocol.tipoLicenca}
+          </Typography>
+          <Typography>
+            <strong>Status:</strong> {LICENSE_STATUS_LABEL[protocol.status]}
+          </Typography>
+          <Typography>
+            <strong>Data do protocolo:</strong> {protocol.dataProtocolo}
+          </Typography>
+          <Typography>
+            <strong>Responsável técnico:</strong>{" "}
+            {protocol.protocolOwnerName ?? protocol.responsavelTecnico.nome}
+          </Typography>
+          <Typography>
+            <strong>Descrição:</strong> {protocol.observacoes || "-"}
+          </Typography>
+        </Stack>
+      </Paper>
+      <Paper sx={{ p: 3 }}>
+        <Typography variant="h6" gutterBottom>
+          Documentos anexados
+        </Typography>
+        {protocol.documentos.length === 0 ? (
+          <Typography>Nenhum documento anexado.</Typography>
+        ) : (
+          <Stack spacing={1}>
+            {protocol.documentos.map((document) => (
+              <Box
+                key={document.id}
+                display="flex"
+                alignItems="center"
+                justifyContent="space-between"
+              >
+                <Typography>{document.nome}</Typography>
+                <Button
+                  disabled={downloadingDocumentId === document.id}
+                  onClick={() => void handleDownload(document)}
+                >
+                  {downloadingDocumentId === document.id
+                    ? "Baixando..."
+                    : "Baixar"}
+                </Button>
+              </Box>
+            ))}
+          </Stack>
+        )}
+      </Paper>
+    </Stack>
+  );
+}

@@ -2,6 +2,7 @@ export * from "./Details";
 export * from "./EditLicense";
 export * from "./LicenseTracker";
 export * from "./Login";
+export * from "./LicenseTracker/ProtocolDetails";
 export * from "./ProtocolForm";
 export * from "./RegisteredLicenses";
 export * from "./StandardDocuments";

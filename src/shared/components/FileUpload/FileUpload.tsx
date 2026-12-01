@@ -7,9 +7,10 @@ interface FileUploadProps {
   label: string;
   file: File | null;
   onChange: (file: File | null) => void;
+  accept?: string;
 }
 
-export function FileUpload({ label, file, onChange }: FileUploadProps) {
+export function FileUpload({ label, file, onChange, accept }: FileUploadProps) {
   const hasFile = Boolean(file);
 
   return (
@@ -28,6 +29,7 @@ export function FileUpload({ label, file, onChange }: FileUploadProps) {
         <input
           type="file"
           hidden
+          accept={accept}
           onChange={(e) => onChange(e.target.files?.[0] || null)}
         />
       </Button>

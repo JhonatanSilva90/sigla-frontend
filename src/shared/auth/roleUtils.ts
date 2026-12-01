@@ -1,4 +1,20 @@
 import { Role } from "./roles";
+import type { AuthUser } from "./authService";
+
+export function canEditOriginalProtocol(
+  user: AuthUser | null,
+  protocolOwnerId?: number,
+): boolean {
+  return Boolean(
+    user?.role === "TECHNICAL_RESPONSIBLE" &&
+      protocolOwnerId !== undefined &&
+      protocolOwnerId === user.id,
+  );
+}
+
+export function canEditAdministrativeData(user: AuthUser | null): boolean {
+  return user?.role === "COORDINATOR";
+}
 
 export function getRoleHome(role: Role): string {
   switch (role) {

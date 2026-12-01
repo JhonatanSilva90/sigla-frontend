@@ -18,6 +18,11 @@ import ManageHistoryIcon from "@mui/icons-material/ManageHistory";
 import { useDetails } from "./hooks/useDetails";
 import { useNavigate, useParams } from "react-router-dom";
 import styles from "./Details.module.scss";
+import { useAuth } from "@/shared/auth/auth-context";
+import {
+  canEditAdministrativeData,
+  canEditOriginalProtocol,
+} from "@/shared/auth/roleUtils";
 
 /* ================= TYPES ================= */
 interface InfoFieldProps {
@@ -73,6 +78,7 @@ export function Details() {
   // const { id } = { id: "1" };
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { user } = useAuth();
   // const { license } = useDetails(id);
   const { license } = useDetails(id ?? "");
 
@@ -201,12 +207,19 @@ export function Details() {
 
         {/* DOWNLOAD ZIP */}
         <Box className={styles.downloadAll}>
+          {(canEditAdministrativeData(user) ||
+            canEditOriginalProtocol(user, license.protocolOwnerId)) && (
           <Button
             variant="outlined"
-            onClick={() => navigate(`/licenses/${license.id}/edit`)}
+            onClick={() => navigate(
+              canEditAdministrativeData(user)
+                ? `/coordinator/licenses/${license.id}/edit`
+                : `/technical-responsible/licenses/${license.id}/edit`,
+            )}
           >
             Editar Licença
           </Button>
+          )}
           <Button
             variant="contained"
             startIcon={<DownloadIcon />}

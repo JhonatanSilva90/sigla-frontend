@@ -1,5 +1,5 @@
 import { Stepper, Step, StepLabel } from "@mui/material";
-import type { LicenseStatus } from "@/pages/types/lincense.types";
+import type { LicenseStatus } from "@/shared/components/LicenseTable/types";
 import {
   AssignmentTurnedIn,
   Search,
@@ -26,7 +26,17 @@ type Props = {
 };
 
 function getStepIndex(status: LicenseStatus) {
-  return LICENSE_STEPS.findIndex((step) => step.label === status);
+  switch (status) {
+    case "PROTOCOLADO":
+      return 0;
+    case "EM_ANDAMENTO":
+      return 1;
+    case "A_VENCER":
+      return 3;
+    case "LICENCIADA":
+    case "VENCIDA":
+      return 4;
+  }
 }
 
 export function LicenseStepper({ status }: Props) {

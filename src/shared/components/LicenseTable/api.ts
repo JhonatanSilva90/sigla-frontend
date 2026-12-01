@@ -12,7 +12,21 @@ function getInitialLicenses(): License[] {
   if (!stored) return LICENSES_MOCK.map((license) => structuredClone(license));
 
   try {
-    return JSON.parse(stored) as License[];
+    const storedLicenses = JSON.parse(stored) as License[];
+    const migrated = storedLicenses.map((license) => {
+      if (license.protocolOwnerId !== undefined) return license;
+      if (license.id === "1" || license.id === "2") {
+        return {
+          ...license,
+          protocolOwnerId: 3,
+          protocolOwnerName: "Fernanda Gomes",
+        };
+      }
+      return license;
+    });
+
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
+    return migrated;
   } catch {
     localStorage.removeItem(STORAGE_KEY);
     return LICENSES_MOCK.map((license) => structuredClone(license));

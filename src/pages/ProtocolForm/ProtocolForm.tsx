@@ -17,8 +17,10 @@ import type {
 } from "@/shared/types/licenciamento.types";
 import { createLicense } from "@/shared/components/LicenseTable/api";
 import type { License } from "@/shared/components/LicenseTable/types";
+import { useAuth } from "@/shared/auth/auth-context";
 
 export function ProtocolForm() {
+  const { user } = useAuth();
   const [form, setForm] = useState({ protocolo: "", data: "", descricao: "" });
   const [licenseType, setLicenseType] = useState<TipoLicenca | "">("");
   const [activityId, setActivityId] = useState<string>("");
@@ -37,6 +39,8 @@ export function ProtocolForm() {
       empreendimento: atividadeNome,
       tipoLicenca: licenseType || "Licença Ambiental",
       status: "PROTOCOLADO",
+      protocolOwnerId: user?.id,
+      protocolOwnerName: user?.name,
       validade: form.data,
       cliente: {
         nome: "Cliente não informado",

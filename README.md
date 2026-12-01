@@ -112,8 +112,10 @@ A tela de acompanhamento permite:
 - Filtrar licenças por status
 - Paginar resultados
 - Abrir os detalhes de um processo
-- Editar processo, empreendimento, tipo, validade, status e observações
 - Criar licença pelo fluxo de protocolo
+- Permitir ao responsável técnico editar o protocolo que ele criou
+- Permitir ao coordenador corrigir status, validade e observações administrativas
+- Exibir edição apenas para os perfis e usuários autorizados
 - Excluir licença
 - Alterar o status persistido no mock
 - Atribuir analista a processos protocolados

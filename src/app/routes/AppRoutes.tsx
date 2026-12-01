@@ -39,7 +39,18 @@ export function AppRoutes() {
 
         {/* Licenças */}
         <Route path="/licenses" element={<LicenseTable />} />
-        <Route path="/licenses/:id/edit" element={<EditLicense />} />
+        <Route
+          path="/technical-responsible/licenses/:id/edit"
+          element={<ProtectedRoute roles={["TECHNICAL_RESPONSIBLE"]} />}
+        >
+          <Route index element={<EditLicense />} />
+        </Route>
+        <Route
+          path="/coordinator/licenses/:id/edit"
+          element={<ProtectedRoute roles={["COORDINATOR"]} />}
+        >
+          <Route index element={<EditLicense />} />
+        </Route>
         <Route path="/licenses/:id" element={<Details />} />
 
         {/* Rotas aninhadas - Responsável Técnico */}

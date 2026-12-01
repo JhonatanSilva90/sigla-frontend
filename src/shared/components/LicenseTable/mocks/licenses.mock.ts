@@ -3,6 +3,8 @@ import type { License } from "../types";
 export const LICENSES_MOCK: License[] = [
   {
     id: "1",
+    protocolOwnerId: 3,
+    protocolOwnerName: "Fernanda Gomes",
     processo: "002/2022",
     empreendimento: "Fazenda Boa Esperança",
     tipoLicenca: "Licença Prévia",
@@ -78,6 +80,8 @@ export const LICENSES_MOCK: License[] = [
 
   {
     id: "2",
+    protocolOwnerId: 3,
+    protocolOwnerName: "Fernanda Gomes",
     processo: "123/2021",
     empreendimento: "Indústria Sul LTDA",
     tipoLicenca: "Licença de Operação",

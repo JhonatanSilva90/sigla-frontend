@@ -9,6 +9,11 @@ import { useLicenseTable } from "./hooks";
 import type { LicenseStatus, StatusFilter } from "./types";
 import { STATUS_FILTERS } from "./types";
 import { LICENSE_STATUS_LABEL } from "./types";
+import { useAuth } from "@/shared/auth/auth-context";
+import {
+  canEditAdministrativeData,
+  canEditOriginalProtocol,
+} from "@/shared/auth/roleUtils";
 
 function getStatusLabel(status: LicenseStatus | "TODOS") {
   return status === "TODOS" ? "Todos" : LICENSE_STATUS_LABEL[status];
@@ -16,6 +21,7 @@ function getStatusLabel(status: LicenseStatus | "TODOS") {
 
 export function LicenseTable() {
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   const {
     data,
@@ -68,15 +74,29 @@ export function LicenseTable() {
       key: "actions",
       header: "Ações",
       align: "center",
-      render: (row) => (
-        <>
+      render: (row) => {
+        const canEdit =
+          canEditAdministrativeData(user) ||
+          canEditOriginalProtocol(user, row.protocolOwnerId);
+
+        return (
+          <>
+          {canEdit && (
           <IconButton
             size="small"
             aria-label="Editar licença"
-            onClick={() => navigate(`/licenses/${row.id}/edit`)}
+            onClick={() =>
+              navigate(
+                canEditAdministrativeData(user)
+                  ? `/coordinator/licenses/${row.id}/edit`
+                  : `/technical-responsible/licenses/${row.id}/edit`,
+              )
+            }
           >
             <EditOutlinedIcon fontSize="small" />
           </IconButton>
+          )}
+          {canEdit && (
           <IconButton
             size="small"
             aria-label="Excluir licença"
@@ -85,8 +105,10 @@ export function LicenseTable() {
           >
             <DeleteOutlineIcon fontSize="small" />
           </IconButton>
-        </>
-      ),
+          )}
+          </>
+        );
+      },
     },
   ];
 

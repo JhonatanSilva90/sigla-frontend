@@ -84,6 +84,8 @@ export interface TechnicalResponsibleForm {
 export interface License {
   id: string;
   analystId?: number;
+  protocolOwnerId?: number;
+  protocolOwnerName?: string;
   processo: string;
   empreendimento: string;
   tipoLicenca: string;

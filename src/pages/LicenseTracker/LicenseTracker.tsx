@@ -1,56 +1,93 @@
-import { Box, Button, Typography } from "@mui/material";
-import { DataTable, type Column } from "@/shared/components";
-import { LicenseStepper } from "@/shared/components";
-import type { License } from "../types/lincense.types";
+import { useEffect, useState } from "react";
+import { Box, Button, Stack, Typography } from "@mui/material";
+import { useNavigate } from "react-router-dom";
+import {
+  DataTable,
+  LicenseStepper,
+  type Column,
+} from "@/shared/components";
+import { listLicenses } from "@/shared/components/LicenseTable/api";
+import type { License } from "@/shared/components/LicenseTable/types";
+import { useAuth } from "@/shared/auth/auth-context";
+import { canEditOriginalProtocol } from "@/shared/auth/roleUtils";
 import styles from "./LicenseTracker.module.scss";
-import { useState } from "react";
-
-const columns: Column<License>[] = [
-  {
-    key: "protocolo",
-    header: "Protocolo",
-    render: (r) => r.protocolo,
-    align: "left",
-    width: "15%",
-  },
-  {
-    key: "status",
-    header: "Status",
-    render: (r) => <LicenseStepper status={r.status} />,
-    align: "left",
-    width: "55%",
-  },
-  {
-    key: "dataProtocolo",
-    header: "Data",
-    render: (r) => r.dataProtocolo,
-    align: "center",
-    width: "15%",
-  },
-  {
-    key: "actions",
-    header: "Ações",
-    render: () => <Button size="small">Ver</Button>,
-    align: "right",
-    width: "15%",
-  },
-];
 
 export function LicenseTracker() {
-  const [items] = useState<License[]>([
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const [items, setItems] = useState<License[]>([]);
+
+  useEffect(() => {
+    let mounted = true;
+
+    listLicenses().then((licenses) => {
+      if (!mounted) return;
+      setItems(
+        licenses.filter(
+          (license) =>
+            license.protocolOwnerId === user?.id &&
+            canEditOriginalProtocol(user, license.protocolOwnerId),
+        ),
+      );
+    });
+
+    return () => {
+      mounted = false;
+    };
+  }, [user]);
+
+  const columns: Column<License>[] = [
     {
-      id: 1,
-      protocolo: "2026-0001",
-      status: "Em Análise",
-      dataProtocolo: "2026-02-01",
+      key: "processo",
+      header: "Protocolo",
+      render: (license) => license.processo,
+      align: "left",
+      width: "20%",
     },
     {
-      id: 2,
-      protocolo: "2026-0002",
-      status: "Licença Emitida",
-      dataProtocolo: "2026-02-05",
+      key: "status",
+      header: "Status",
+      render: (license) => <LicenseStepper status={license.status} />,
+      align: "left",
+      width: "35%",
     },
-  ]);
+    {
+      key: "validade",
+      header: "Validade",
+      render: (license) => license.validade || "-",
+      align: "center",
+      width: "20%",
+    },
+    {
+      key: "actions",
+      header: "Ações",
+      render: (license) => (
+        <Stack direction="row" spacing={1} justifyContent="flex-end">
+          <Button
+            size="small"
+            onClick={() => navigate(`/licenses/${license.id}`)}
+          >
+            Ver
+          </Button>
+          {canEditOriginalProtocol(user, license.protocolOwnerId) && (
+            <Button
+              size="small"
+              variant="outlined"
+              onClick={() =>
+                navigate(
+                  `/technical-responsible/licenses/${license.id}/edit`,
+                )
+              }
+            >
+              Editar
+            </Button>
+          )}
+        </Stack>
+      ),
+      align: "right",
+      width: "25%",
+    },
+  ];
 
   return (
     <Box className={styles.container}>

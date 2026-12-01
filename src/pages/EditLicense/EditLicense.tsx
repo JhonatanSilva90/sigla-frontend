@@ -23,10 +23,16 @@ import {
   type LicenseStatus,
 } from "@/shared/components/LicenseTable/types";
 import styles from "./EditLicense.module.scss";
+import { useAuth } from "@/shared/auth/auth-context";
+import {
+  canEditAdministrativeData,
+  canEditOriginalProtocol,
+} from "@/shared/auth/roleUtils";
 
 export function EditLicense() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [license, setLicense] = useState<License | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -62,6 +68,13 @@ export function EditLicense() {
     );
   }
 
+  const isCoordinator = canEditAdministrativeData(user);
+  const isTechnicalOwner = canEditOriginalProtocol(
+    user,
+    license?.protocolOwnerId,
+  );
+  const canEdit = isCoordinator || isTechnicalOwner;
+
   async function handleSubmit() {
     if (!license) return;
 
@@ -69,16 +82,27 @@ export function EditLicense() {
     setError("");
 
     try {
-      await updateLicense(license.id, {
-        processo: license.processo,
-        empreendimento: license.empreendimento,
-        tipoLicenca: license.tipoLicenca,
-        status: license.status,
-        validade: license.validade,
-        observacoes: license.observacoes,
-        cliente: license.cliente,
-      });
-      navigate(`/licenses/${license.id}`);
+      await updateLicense(
+        license.id,
+        isCoordinator
+          ? {
+              status: license.status,
+              validade: license.validade,
+              observacoes: license.observacoes,
+              cliente: license.cliente,
+            }
+          : {
+              processo: license.processo,
+              empreendimento: license.empreendimento,
+              tipoLicenca: license.tipoLicenca,
+              observacoes: license.observacoes,
+            },
+      );
+      navigate(
+        isCoordinator
+          ? `/coordinator/protocols`
+          : `/technical-responsible/tracker`,
+      );
     } catch (submitError) {
       setError(
         submitError instanceof Error
@@ -106,6 +130,21 @@ export function EditLicense() {
     );
   }
 
+  if (!canEdit) {
+    return (
+      <Box className={styles.container}>
+        <Alert severity="error">
+          Você não tem permissão para editar esta licença.
+        </Alert>
+        <Box className={styles.actions}>
+          <Button variant="outlined" onClick={() => navigate(`/licenses/${license.id}`)}>
+            Voltar aos detalhes
+          </Button>
+        </Box>
+      </Box>
+    );
+  }
+
   const statusOptions = STATUS_FILTERS.filter(
     (status): status is LicenseStatus => status !== "TODOS",
   );
@@ -115,12 +154,16 @@ export function EditLicense() {
       event.preventDefault();
       void handleSubmit();
     }}>
-      <Typography variant="h6">Editar Licença</Typography>
+      <Typography variant="h6">
+        {isCoordinator ? "Correção Administrativa da Licença" : "Editar Protocolo"}
+      </Typography>
 
       {error && <Alert severity="error">{error}</Alert>}
 
       <Box className={styles.fieldsGrid}>
-        <FormField
+        {!isCoordinator && (
+          <>
+            <FormField
           id="processo"
           label="Número do Processo *"
           value={license.processo}
@@ -138,8 +181,12 @@ export function EditLicense() {
           value={license.tipoLicenca}
           onChange={(event) => updateField("tipoLicenca", event.target.value)}
         />
+          </>
+        )}
 
-        <FormControl variant="outlined" size="small">
+        {isCoordinator && (
+          <>
+            <FormControl variant="outlined" size="small">
           <InputLabel id="license-status-label">Status</InputLabel>
           <Select
             labelId="license-status-label"
@@ -155,14 +202,16 @@ export function EditLicense() {
               </MenuItem>
             ))}
           </Select>
-        </FormControl>
+            </FormControl>
 
-        <DateField
+            <DateField
           label="Data de Validade"
           value={license.validade}
           onChange={(value) => updateField("validade", value)}
-          labelColor="var(--grey-700)"
-        />
+              labelColor="var(--grey-700)"
+            />
+          </>
+        )}
       </Box>
 
       <Box className={styles.fullWidth}>

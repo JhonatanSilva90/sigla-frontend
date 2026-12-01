@@ -13,6 +13,7 @@ import {
 import { UserForm, TechnicalResponsibleForm } from "@/features/users";
 import { MainLayout } from "@/layouts";
 import { RoleLayout } from "@/shared/layouts/RoleLayout";
+import { ProtectedRoute } from "@/shared/auth/ProtectedRoute";
 
 export function AppRoutes() {
   return (
@@ -23,8 +24,9 @@ export function AppRoutes() {
       {/* Rotas públicas */}
       <Route path="/login" element={<Login />} />
 
-      {/* Rotas que usam MainLayout */}
-      <Route element={<MainLayout />}>
+      {/* Rotas autenticadas */}
+      <Route element={<ProtectedRoute />}>
+        <Route element={<MainLayout />}>
         {/* Usuários */}
         <Route path="/users" element={<Users />} />
         <Route path="/users/new" element={<UserForm />} />
@@ -43,6 +45,7 @@ export function AppRoutes() {
           element={
             <RoleLayout
               title="RESPONSÁVEL TÉCNICO"
+              allowedRoles={["TECHNICAL_RESPONSIBLE"]}
               menuItems={[
                 { label: "Rastreamento", path: "tracker" },
                 { label: "Protocolo", path: "protocol" },
@@ -63,6 +66,7 @@ export function AppRoutes() {
           element={
             <RoleLayout
               title="SECRETÁRIO"
+              allowedRoles={["SECRETARY"]}
               menuItems={[
                 { label: "Licenças", path: "licenses" },
                 { label: "Usuários", path: "users" },
@@ -83,6 +87,7 @@ export function AppRoutes() {
           element={
             <RoleLayout
               title="COORDENADOR"
+              allowedRoles={["COORDINATOR"]}
               menuItems={[
                 { label: "Protocolos", path: "protocols" },
                 { label: "Licenças", path: "licenses" },
@@ -105,6 +110,7 @@ export function AppRoutes() {
           element={
             <RoleLayout
               title="ANALISTA"
+              allowedRoles={["ANALYST"]}
               menuItems={[
                 { label: "Licenças", path: "licenses" },
                 { label: "Parecer Técnico", path: "opinions" },
@@ -127,6 +133,7 @@ export function AppRoutes() {
           element={
             <RoleLayout
               title="ADMINISTRATIVO"
+              allowedRoles={["ADMINISTRATIVE"]}
               menuItems={[
                 { label: "Usuários", path: "users" },
                 { label: "Documentos Padrão", path: "standard-documents" },
@@ -137,6 +144,7 @@ export function AppRoutes() {
           <Route index element={<Navigate to="users" replace />} />
           <Route path="users" element={<Users />} />
           <Route path="standard-documents" element={<StandardDocuments />} />
+        </Route>
         </Route>
       </Route>
     </Routes>

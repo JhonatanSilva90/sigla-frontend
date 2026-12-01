@@ -75,7 +75,7 @@ Os perfis disponíveis estão em `src/shared/auth/roles.ts`:
 - Administrativo
 - Responsável Técnico
 
-O usuário atual é simulado pelo `mockRole` armazenado no `localStorage`. O papel padrão é `SECRETARY`. Em produção, essa informação deverá vir do provedor de autenticação.
+A sessão é simulada pelo módulo `src/shared/auth/authService.ts` e armazenada no `localStorage`. Em produção, essa informação deverá vir do provedor de autenticação real.
 
 Cada perfil possui sua própria sidebar e um conjunto de rotas:
 
@@ -93,7 +93,17 @@ As regras que limitam quais perfis podem criar novos usuários estão em `src/sh
 
 ### Login
 
-A tela de login possui e-mail e senha. O envio atual simula uma espera de dois segundos e não realiza autenticação nem redirecionamento.
+A tela de login possui e-mail e senha. O serviço mockado valida o endereço entre os usuários cadastrados em `src/pages/Users/mocks/user.mock.ts` e utiliza a senha de demonstração `123456`.
+
+Exemplos:
+
+- Coordenador: `ana@email.com`
+- Analista: `gui@email.com`
+- Responsável técnico: `fer@email.com`
+- Administrativo: `lucas@email.com`
+- Secretário: `carlos@email.com`
+
+Após o login, o usuário é redirecionado para a página inicial do perfil e as áreas protegidas exigem a sessão mockada e o perfil correspondente.
 
 ### Gestão de licenças
 
@@ -211,9 +221,8 @@ Datas vencidas são calculadas a partir dos dados mockados; nenhum contador é d
 
 ### Ainda não integrado ou finalizado
 
-- Login real e autenticação persistente
-- Proteção das rotas por perfil
-- Redirecionamento após autenticação
+- Login real e autenticação persistente no backend
+- Sessão baseada em cookie HTTP-only ou token seguro
 - Logout funcional
 - Conexão real com o backend
 - Persistência de usuários, licenças e pareceres
@@ -222,6 +231,7 @@ Datas vencidas são calculadas a partir dos dados mockados; nenhum contador é d
 - Ações dos botões de editar e menu
 - Loading, erros e mensagens vindos da API
 - Tratamento de sessão expirada
+- Renovação de token e interceptor para respostas `401`
 - Testes automatizados
 - Code splitting e otimização do tamanho do bundle
 

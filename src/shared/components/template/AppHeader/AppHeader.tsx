@@ -11,6 +11,8 @@ import {
 import { LogoSmall } from "@/pages/Login/Logo/Logo";
 import { useAppHeader } from "../AppHeader/hooks";
 import styles from "./AppHeader.module.scss";
+import { useAuth } from "@/shared/auth/auth-context";
+import { useNavigate } from "react-router-dom";
 
 interface User {
   name: string;
@@ -24,6 +26,8 @@ interface AppHeaderProps {
 
 export function AppHeader({ onLogout }: AppHeaderProps) {
   const { anchorEl, open, handleOpenMenu, handleCloseMenu } = useAppHeader();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
 
   return (
     <AppBar position="fixed" elevation={0} className={styles.appBar}>
@@ -33,7 +37,7 @@ export function AppHeader({ onLogout }: AppHeaderProps) {
         </Box>
         <Box className={styles.userWrapper}>
           <IconButton onClick={handleOpenMenu} size="small">
-            <Avatar {...stringAvatar("Jhonatan Silva")} />
+            <Avatar {...stringAvatar(user?.name ?? "Usuário")} />
           </IconButton>
         </Box>
 
@@ -50,7 +54,9 @@ export function AppHeader({ onLogout }: AppHeaderProps) {
           <MenuItem
             onClick={() => {
               handleCloseMenu();
+              logout();
               onLogout?.();
+              navigate("/login", { replace: true });
             }}
             sx={{ color: "error.main" }}
           >

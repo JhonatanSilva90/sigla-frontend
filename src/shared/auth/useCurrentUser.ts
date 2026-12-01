@@ -1,17 +1,11 @@
-import { useState, useEffect } from "react";
-import { Role } from "./roles";
+import { useAuth } from "./auth-context";
 
-// Hook simulando usuário atual. Em produção, conectar ao auth provider.
 export function useCurrentUser() {
-  const [role, setRole] = useState<Role>(() => {
-    const stored =
-      typeof window !== "undefined" ? localStorage.getItem("mockRole") : null;
-    return (stored as Role) || ("SECRETARY" as Role);
-  });
+  const { user } = useAuth();
 
-  useEffect(() => {
-    if (typeof window !== "undefined") localStorage.setItem("mockRole", role);
-  }, [role]);
+  if (!user) {
+    throw new Error("useCurrentUser requer um usuário autenticado.");
+  }
 
-  return { role, setRole } as const;
+  return { role: user.role, user } as const;
 }

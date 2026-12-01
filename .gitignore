@@ -30,6 +30,11 @@ dist-ssr
 .env.*.local
 
 # =====================
+# Internal documentation
+# =====================
+PERFIS.md
+
+# =====================
 # Editor / IDE
 # =====================
 .vscode/*

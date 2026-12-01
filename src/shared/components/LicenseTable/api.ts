@@ -3,6 +3,8 @@ import type {
   License,
   LicenseStatus,
   TechnicalOpinionRecord,
+  DocumentFile,
+  ProcessStep,
 } from "./types";
 
 const STORAGE_KEY = "sigla_mock_licenses";
@@ -85,6 +87,89 @@ export async function deleteLicense(id: string): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, 200));
   licenses = licenses.filter((license) => license.id !== id);
   saveLicenses();
+}
+
+function buildAndamento(status: LicenseStatus): ProcessStep[] {
+  const protocol = { nome: "Protocolo", concluido: true };
+
+  switch (status) {
+    case "PROTOCOLADO":
+      return [
+        protocol,
+        { nome: "Análise Técnica", concluido: false },
+        { nome: "Notificação de Pendências", concluido: false },
+        { nome: "Realização de Vistoria", concluido: false },
+        { nome: "Emissão da Licença", concluido: false },
+      ];
+    case "EM_ANDAMENTO":
+      return [
+        protocol,
+        { nome: "Análise Técnica", concluido: true },
+        { nome: "Notificação de Pendências", concluido: false },
+        { nome: "Realização de Vistoria", concluido: false },
+        { nome: "Emissão da Licença", concluido: false },
+      ];
+    case "NOTIFICACAO_PENDENCIAS":
+      return [
+        protocol,
+        { nome: "Análise Técnica", concluido: true },
+        { nome: "Notificação de Pendências", concluido: true },
+        { nome: "Realização de Vistoria", concluido: false },
+        { nome: "Emissão da Licença", concluido: false },
+      ];
+    case "VISTORIA":
+    case "A_VENCER":
+      return [
+        protocol,
+        { nome: "Análise Técnica", concluido: true },
+        { nome: "Notificação de Pendências", concluido: true },
+        { nome: "Realização de Vistoria", concluido: true },
+        { nome: "Emissão da Licença", concluido: false },
+      ];
+    case "LICENCIADA":
+    case "VENCIDA":
+      return [
+        protocol,
+        { nome: "Análise Técnica", concluido: true },
+        { nome: "Notificação de Pendências", concluido: true },
+        { nome: "Realização de Vistoria", concluido: true },
+        { nome: "Emissão da Licença", concluido: true },
+      ];
+  }
+}
+
+export async function registerTramitation(
+  id: string,
+  status: LicenseStatus,
+  descricao: string,
+  orgao: string,
+  data: string,
+): Promise<License> {
+  await new Promise((resolve) => setTimeout(resolve, 250));
+  const current = licenses.find((license) => license.id === id);
+  if (!current) throw new Error("Licença não encontrada.");
+
+  return updateLicense(id, {
+    status,
+    andamentoProcesso: buildAndamento(status),
+    tramitacoes: [
+      ...current.tramitacoes,
+      { data, descricao, orgao },
+    ],
+  });
+}
+
+export async function addLicenseDocuments(
+  id: string,
+  documents: DocumentFile[],
+): Promise<License> {
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  const current = licenses.find((license) => license.id === id);
+  if (!current) throw new Error("Licença não encontrada.");
+
+  return updateLicense(id, {
+    documentos: [...current.documentos, ...documents],
+  });
 }
 
 export async function updateLicenseStatus(

@@ -138,6 +138,8 @@ O coordenador visualiza processos protocolados e pode atribuir um analista antes
 
 Atualmente essa alteração ocorre apenas no estado React local, sem persistência.
 
+A partir da tela de detalhes, o coordenador pode registrar uma nova tramitação informando novo status, data, órgão e descrição. A operação atualiza simultaneamente o histórico, o status e o andamento da licença no mock persistido.
+
 ### Protocolo de licença
 
 O responsável técnico pode selecionar:
@@ -149,13 +151,13 @@ O responsável técnico pode selecionar:
 - Documentos obrigatórios
 - Arquivos anexados
 
-Os tipos de atividade, licença e documentos são definidos em `src/shared/data/licenciamentoCatalog.ts`. O envio atual registra os dados no console.
+Os tipos de atividade, licença e documentos são definidos em `src/shared/data/licenciamentoCatalog.ts`. Arquivos anexados são convertidos para persistência mockada no `localStorage` e vinculados ao documento da licença.
 
 ### Rastreamento
 
-A tela de rastreamento exibe protocolos em uma tabela e demonstra o andamento através de um componente do tipo stepper.
+A tela de rastreamento lista as licenças protocoladas pelo responsável técnico autenticado. Os registros podem abrir detalhes ou entrar na edição do protocolo próprio.
 
-Os processos exibidos nessa tela são fixos no componente e não vêm da API.
+No detalhe, o andamento é exibido por timeline e inclui os status: Protocolado, Em Análise, Notificação de Pendências, Realização de Vistoria e Licença Emitida.
 
 ### Parecer técnico
 
@@ -168,7 +170,7 @@ O analista pode selecionar uma licença em andamento e registrar:
 - Justificativa
 - Observações
 
-O parecer é persistido no `localStorage`, junto da licença selecionada. O histórico de tramitações e o título emitido também são atualizados; o envio exibe uma confirmação local.
+O parecer é persistido no `localStorage`, junto da licença selecionada. O histórico de tramitações e o título emitido também são atualizados. Somente licenças em andamento atribuídas ao analista autenticado aparecem para seleção.
 
 ### Gestão de usuários
 

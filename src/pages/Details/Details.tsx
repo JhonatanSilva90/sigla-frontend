@@ -1,12 +1,18 @@
+import { useState } from "react";
 import {
+  Alert,
   Accordion,
   AccordionSummary,
   AccordionDetails,
   Box,
   Typography,
-  Chip,
   Button,
-  Stack,
+  TextField,
+  FormControl,
+  InputLabel,
+  MenuItem,
+  Select,
+  CircularProgress,
 } from "@mui/material";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import DownloadIcon from "@mui/icons-material/Download";
@@ -19,6 +25,13 @@ import { useDetails } from "./hooks/useDetails";
 import { useNavigate, useParams } from "react-router-dom";
 import styles from "./Details.module.scss";
 import { useAuth } from "@/shared/auth/auth-context";
+import {
+  LICENSE_STATUS_LABEL,
+  STATUS_FILTERS,
+  type LicenseStatus,
+} from "@/shared/components/LicenseTable/types";
+import { registerTramitation } from "@/shared/components/LicenseTable/api";
+import { LicenseStepper } from "@/shared/components/LicenseStepper";
 import {
   canEditAdministrativeData,
   canEditOriginalProtocol,
@@ -80,7 +93,45 @@ export function Details() {
   const navigate = useNavigate();
   const { user } = useAuth();
   // const { license } = useDetails(id);
-  const { license } = useDetails(id ?? "");
+  const { license, reload } = useDetails(id ?? "");
+  const [status, setStatus] = useState<LicenseStatus>("EM_ANDAMENTO");
+  const [data, setData] = useState("");
+  const [orgao, setOrgao] = useState("");
+  const [descricao, setDescricao] = useState("");
+  const [savingTramitation, setSavingTramitation] = useState(false);
+  const [tramitationError, setTramitationError] = useState("");
+  const [tramitationSuccess, setTramitationSuccess] = useState("");
+
+  async function handleRegisterTramitation() {
+    if (!license || !data.trim() || !orgao.trim() || !descricao.trim()) return;
+
+    setSavingTramitation(true);
+    setTramitationError("");
+    setTramitationSuccess("");
+
+    try {
+      await registerTramitation(
+        license.id,
+        status,
+        descricao,
+        orgao,
+        data,
+      );
+      await reload();
+      setDescricao("");
+      setOrgao("");
+      setData("");
+      setTramitationSuccess("Tramitação registrada com sucesso.");
+    } catch (error) {
+      setTramitationError(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível registrar a tramitação.",
+      );
+    } finally {
+      setSavingTramitation(false);
+    }
+  }
 
   if (!license) {
     return <Typography>Licença não encontrada</Typography>;
@@ -142,6 +193,67 @@ export function Details() {
                 </Typography>
               </Box>
             ))}
+
+            {canEditAdministrativeData(user) && (
+              <Box className={styles.tramitationForm}>
+                {tramitationError && <Alert severity="error">{tramitationError}</Alert>}
+                {tramitationSuccess && <Alert severity="success">{tramitationSuccess}</Alert>}
+
+                <FormControl size="small" fullWidth>
+                  <InputLabel id="tramitation-status-label">Novo status</InputLabel>
+                  <Select
+                    labelId="tramitation-status-label"
+                    label="Novo status"
+                    value={status}
+                    onChange={(event) => setStatus(event.target.value as LicenseStatus)}
+                  >
+                    {STATUS_FILTERS.filter((item) => item !== "TODOS").map((item) => (
+                      <MenuItem key={item} value={item}>
+                        {LICENSE_STATUS_LABEL[item]}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+
+                <TextField
+                  size="small"
+                  label="Data"
+                  value={data}
+                  onChange={(event) => setData(event.target.value)}
+                  placeholder="DD/MM/AAAA"
+                />
+                <TextField
+                  size="small"
+                  label="Órgão"
+                  value={orgao}
+                  onChange={(event) => setOrgao(event.target.value)}
+                />
+                <TextField
+                  size="small"
+                  label="Descrição"
+                  value={descricao}
+                  onChange={(event) => setDescricao(event.target.value)}
+                  multiline
+                  minRows={3}
+                />
+
+                <Box display="flex" justifyContent="flex-end">
+                  <Button
+                    variant="contained"
+                    onClick={() => void handleRegisterTramitation()}
+                    disabled={
+                      savingTramitation ||
+                      !data.trim() ||
+                      !orgao.trim() ||
+                      !descricao.trim()
+                    }
+                    startIcon={savingTramitation ? <CircularProgress size={16} color="inherit" /> : undefined}
+                  >
+                    {savingTramitation ? "Registrando..." : "Registrar tramitação"}
+                  </Button>
+                </Box>
+              </Box>
+            )}
           </Box>
         </Section>
         <Section
@@ -150,16 +262,14 @@ export function Details() {
           defaultExpanded
         >
           <Box className={styles.documents}>
-            {license.documentos.map((doc) => (
-              <Box key={doc.id} className={styles.document}>
-                <Typography>{doc.nome}</Typography>
-                <Button
-                  size="small"
-                  startIcon={<DownloadIcon />}
-                  href={doc.url}
-                >
-                  Download
-                </Button>
+            {license.titulosEmitidos.map((title, index) => (
+              <Box key={`${title.numeroControle}-${index}`} className={styles.document}>
+                <Typography>
+                  {title.tipo.replace(/_/g, " ")} - {title.numeroControle}
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  {title.dataEmissao}
+                </Typography>
               </Box>
             ))}
           </Box>
@@ -193,16 +303,7 @@ export function Details() {
           title="Andamento do Processo"
           defaultExpanded
         >
-          <Stack direction="row" spacing={1} flexWrap="wrap">
-            {license.andamentoProcesso.map((step, index) => (
-              <Chip
-                key={index}
-                label={step.nome}
-                color={step.concluido ? "success" : "default"}
-                variant={step.concluido ? "filled" : "outlined"}
-              />
-            ))}
-          </Stack>
+          <LicenseStepper status={license.status} />
         </Section>
 
         {/* DOWNLOAD ZIP */}

@@ -31,6 +31,9 @@ function getStepIndex(status: LicenseStatus) {
       return 0;
     case "EM_ANDAMENTO":
       return 1;
+    case "NOTIFICACAO_PENDENCIAS":
+      return 2;
+    case "VISTORIA":
     case "A_VENCER":
       return 3;
     case "LICENCIADA":

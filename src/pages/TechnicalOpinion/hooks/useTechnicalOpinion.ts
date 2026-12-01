@@ -5,6 +5,7 @@ import {
   registerTechnicalOpinion,
 } from "@/shared/components/LicenseTable/api";
 import type { License } from "@/shared/components/LicenseTable/types";
+import { useAuth } from "@/shared/auth/auth-context";
 
 const initialValues: TechnicalOpinionForm = {
   processNumber: "",
@@ -16,6 +17,7 @@ const initialValues: TechnicalOpinionForm = {
 };
 
 export function useTechnicalOpinion() {
+  const { user } = useAuth();
   const [form, setForm] = useState<TechnicalOpinionForm>(initialValues);
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -26,13 +28,19 @@ export function useTechnicalOpinion() {
     let mounted = true;
     listLicenses().then((items) => {
       if (mounted) {
-        setLicenses(items.filter((license) => license.status === "EM_ANDAMENTO"));
+        setLicenses(
+          items.filter(
+            (license) =>
+              license.status === "EM_ANDAMENTO" &&
+              (!license.analystId || license.analystId === user?.id),
+          ),
+        );
       }
     });
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [user?.id]);
 
   function handleChange<K extends keyof TechnicalOpinionForm>(
     field: K,
@@ -54,19 +62,24 @@ export function useTechnicalOpinion() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const license = licenses.find((item) => item.id === form.processNumber);
-    if (!license) {
-      throw new Error("Selecione um processo em análise válido.");
-    }
 
     setLoading(true);
     setError("");
     try {
+      if (!license) {
+        throw new Error("Selecione um processo em análise válido.");
+      }
+
       await registerTechnicalOpinion(license.id, {
         requesterName: form.requesterName,
         opinionDate: form.opinionDate,
         conclusion: form.conclusion,
         justification: form.justification,
         observations: form.observations,
+        analystId: user?.id,
+        analystName: user?.name,
+        technicalResponsibleId: license.protocolOwnerId,
+        technicalResponsibleName: license.protocolOwnerName,
       });
       setSubmitted(true);
     } catch (submitError) {

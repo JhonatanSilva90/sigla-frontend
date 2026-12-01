@@ -112,6 +112,18 @@
   gap: var(--space-2);
 }
 
+/* ===== TRAMITAÇÃO ===== */
+.tramitationForm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--grey-200);
+  border-radius: 8px;
+  background-color: var(--grey-50);
+}
+
 /* ===== DOWNLOAD ===== */
 .downloadAll {
   margin-top: var(--space-4);

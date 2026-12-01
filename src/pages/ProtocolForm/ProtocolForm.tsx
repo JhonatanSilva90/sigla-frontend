@@ -1,4 +1,5 @@
 import {
+  Alert,
   Box,
   Button,
   FormControl,
@@ -6,6 +7,7 @@ import {
   Select,
   MenuItem,
   Typography,
+  CircularProgress,
 } from "@mui/material";
 import { FormField, DateField, FileUpload } from "@/shared/components";
 import styles from "./ProtocolForm.module.scss";
@@ -16,7 +18,10 @@ import type {
   TipoLicenca,
 } from "@/shared/types/licenciamento.types";
 import { createLicense } from "@/shared/components/LicenseTable/api";
-import type { License } from "@/shared/components/LicenseTable/types";
+import type {
+  DocumentFile,
+  License,
+} from "@/shared/components/LicenseTable/types";
 import { useAuth } from "@/shared/auth/auth-context";
 
 export function ProtocolForm() {
@@ -25,6 +30,9 @@ export function ProtocolForm() {
   const [licenseType, setLicenseType] = useState<TipoLicenca | "">("");
   const [activityId, setActivityId] = useState<string>("");
   const [files, setFiles] = useState<Record<string, File | null>>({});
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
     const { id, value } = e.target;
@@ -32,7 +40,39 @@ export function ProtocolForm() {
   }
 
   async function handleSubmit() {
+    setLoading(true);
+    setError("");
+    setSuccess("");
+
+    try {
     const atividadeNome = atividade?.nome ?? "Atividade não informada";
+
+    const requiredDocuments = documentos.filter((doc) => doc.obrigatorio);
+    const missingDocument = requiredDocuments.find((doc) => !files[doc.id]);
+    if (missingDocument) {
+      throw new Error(`Anexe o documento obrigatório: ${missingDocument.nome}`);
+    }
+
+    const uploadedDocuments: DocumentFile[] = [];
+    for (const documento of documentos) {
+      const file = files[documento.id];
+      if (!file) continue;
+
+      const url = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(new Error("Não foi possível ler o arquivo."));
+        reader.readAsDataURL(file);
+      });
+
+      uploadedDocuments.push({
+        id: documento.id,
+        nome: documento.nome,
+        tipo: file.type || "Arquivo",
+        url,
+        dataUpload: form.data,
+      });
+    }
 
     const license: Omit<License, "id"> = {
       processo: form.protocolo || "PROTO-PENDENTE",
@@ -70,7 +110,7 @@ export function ProtocolForm() {
         cep: "",
       },
       tramitacoes: [{ data: form.data, descricao: form.descricao, orgao: "Órgão Ambiental" }],
-      documentos: [],
+      documentos: uploadedDocuments,
       observacoes: form.descricao,
       titulosEmitidos: [],
       andamentoProcesso: [{ nome: "Protocolo", concluido: true, data: form.data }],
@@ -82,6 +122,16 @@ export function ProtocolForm() {
     setLicenseType("");
     setActivityId("");
     setFiles({});
+    setSuccess("Licença protocolada com sucesso.");
+    } catch (submitError) {
+      setError(
+        submitError instanceof Error
+          ? submitError.message
+          : "Não foi possível protocolar a licença.",
+      );
+    } finally {
+      setLoading(false);
+    }
   }
 
   function handleFileChange(docId: string, file: File | null) {
@@ -98,6 +148,9 @@ export function ProtocolForm() {
   return (
     <Box className={styles.container}>
       <Typography variant="h6">Protocolo de Licença</Typography>
+
+      {error && <Alert severity="error">{error}</Alert>}
+      {success && <Alert severity="success">{success}</Alert>}
 
       {/* GRID SOMENTE DOS SELECTS */}
       <Box className={styles.selectsGrid}>
@@ -197,8 +250,13 @@ export function ProtocolForm() {
       </Box>
 
       <Box className={styles.actions}>
-        <Button variant="contained" onClick={handleSubmit}>
-          Protocolar
+        <Button
+          variant="contained"
+          onClick={() => void handleSubmit()}
+          disabled={loading || !form.data || !licenseType || !activityId}
+          startIcon={loading ? <CircularProgress size={16} color="inherit" /> : undefined}
+        >
+          {loading ? "Protocolando..." : "Protocolar"}
         </Button>
       </Box>
     </Box>

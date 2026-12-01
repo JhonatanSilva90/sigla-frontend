@@ -3,12 +3,16 @@ export type LicenseStatus =
   | "LICENCIADA"
   | "VENCIDA"
   | "EM_ANDAMENTO"
+  | "NOTIFICACAO_PENDENCIAS"
+  | "VISTORIA"
   | "A_VENCER";
 
 export const STATUS_FILTERS: StatusFilter[] = [
   "TODOS",
   "PROTOCOLADO",
   "EM_ANDAMENTO",
+  "NOTIFICACAO_PENDENCIAS",
+  "VISTORIA",
   "LICENCIADA",
   "A_VENCER",
   "VENCIDA",
@@ -19,6 +23,8 @@ export const LICENSE_STATUS_LABEL: Record<LicenseStatus, string> = {
   LICENCIADA: "Licenciada",
   VENCIDA: "Vencida",
   EM_ANDAMENTO: "Em andamento",
+  NOTIFICACAO_PENDENCIAS: "Notificação de pendências",
+  VISTORIA: "Realização de vistoria",
   A_VENCER: "A vencer",
 };
 
@@ -49,6 +55,10 @@ export interface ProcessStep {
 }
 
 export interface TechnicalOpinionRecord {
+  analystId?: number;
+  analystName?: string;
+  technicalResponsibleId?: number;
+  technicalResponsibleName?: string;
   requesterName: string;
   opinionDate: string;
   conclusion: "FAVORABLE" | "UNFAVORABLE" | "CONDITIONAL";

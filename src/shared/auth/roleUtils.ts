@@ -3,7 +3,7 @@ import type { AuthUser } from "./authService";
 
 export function canEditOriginalProtocol(
   user: AuthUser | null,
-  protocolOwnerId?: number,
+  protocolOwnerId?: string,
 ): boolean {
   return Boolean(
     user?.role === "TECHNICAL_RESPONSIBLE" &&

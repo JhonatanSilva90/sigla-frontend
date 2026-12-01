@@ -25,7 +25,7 @@ import type { License } from "@/shared/components/LicenseTable/types";
 import styles from "./RegisteredLicenses.module.scss";
 
 type LicenseWithAnalyst = License & {
-  analystId?: number;
+  analystId?: string;
 };
 
 const analysts: UserDTO[] = USER_MOCK.filter((user) => user.role === "ANALYST");
@@ -45,7 +45,7 @@ export function RegisteredLicenses() {
     (license) => license.status === "PROTOCOLADO",
   );
 
-  const handleAssignAnalyst = async (licenseId: string, analystId: number) => {
+  const handleAssignAnalyst = async (licenseId: string, analystId: string) => {
     const updated = await assignAnalyst(licenseId, analystId);
     setLicenses((prev) =>
       prev.map((license) => (license.id === licenseId ? updated : license)),
@@ -108,7 +108,7 @@ export function RegisteredLicenses() {
                         onChange={(e) =>
                           handleAssignAnalyst(
                             license.id,
-                            Number(e.target.value),
+                            String(e.target.value),
                           )
                         }
                         className={styles.select}

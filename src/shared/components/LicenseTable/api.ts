@@ -20,7 +20,7 @@ function getInitialLicenses(): License[] {
       if (license.id === "1" || license.id === "2") {
         return {
           ...license,
-          protocolOwnerId: 3,
+          protocolOwnerId: "mock-technical-responsible-3",
           protocolOwnerName: "Fernanda Gomes",
         };
       }
@@ -218,7 +218,7 @@ export async function registerTechnicalOpinion(
 
 export async function assignAnalyst(
   id: string,
-  analystId: number,
+  analystId: string,
 ): Promise<License> {
   return updateLicense(id, { analystId });
 }

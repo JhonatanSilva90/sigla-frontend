@@ -1,8 +1,8 @@
-import { USER_MOCK } from "@/pages/Users/mocks/user.mock";
+import { api } from "@/services/api";
 import type { Role } from "./roles";
 
 export interface AuthUser {
-  id: number;
+  id: string;
   name: string;
   email: string;
   role: Role;
@@ -13,40 +13,35 @@ export interface AuthSession {
 }
 
 const SESSION_KEY = "sigla_auth_session";
-const DEMO_PASSWORD = "123456";
+const TOKEN_KEY = "sigla_auth_token";
 
 export async function mockLogin(email: string, password: string): Promise<AuthSession> {
-  await new Promise((resolve) => setTimeout(resolve, 500));
+  try {
+    const response = await api.post<{
+      token: string;
+      user: AuthUser;
+    }>("/auth/login", { email, password });
 
-  const normalizedEmail = email.trim().toLowerCase();
-  let mockUsers = USER_MOCK;
-
-  const storedUsers = localStorage.getItem("sigla_mock_users");
-  if (storedUsers) {
-    try {
-      mockUsers = JSON.parse(storedUsers);
-    } catch {
-      localStorage.removeItem("sigla_mock_users");
+    const session: AuthSession = { user: response.data.user };
+    localStorage.setItem(TOKEN_KEY, response.data.token);
+    localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    return session;
+  } catch (error: unknown) {
+    if (error && typeof error === "object" && "response" in error) {
+      const responseError = error as {
+        response?: { data?: { error?: string } };
+      };
+      throw new Error(
+        responseError.response?.data?.error || "E-mail ou senha inválidos.",
+      );
     }
+    throw new Error("Não foi possível conectar ao servidor.");
   }
+}
 
-  const mockUser = mockUsers.find(
-    (user) => user.email.toLowerCase() === normalizedEmail,
-  );
-
-  if (!mockUser || !mockUser.role || password !== DEMO_PASSWORD) {
-    throw new Error("E-mail ou senha inválidos.");
-  }
-
-  const session: AuthSession = {
-    user: {
-      id: mockUser.id,
-      name: mockUser.nome,
-      email: mockUser.email,
-      role: mockUser.role,
-    },
-  };
-
+export async function getAuthenticatedSession(): Promise<AuthSession> {
+  const response = await api.get<{ user: AuthUser }>("/auth/me");
+  const session: AuthSession = { user: response.data.user };
   localStorage.setItem(SESSION_KEY, JSON.stringify(session));
   return session;
 }
@@ -65,4 +60,5 @@ export function getStoredSession(): AuthSession | null {
 
 export function mockLogout(): void {
   localStorage.removeItem(SESSION_KEY);
+  localStorage.removeItem(TOKEN_KEY);
 }

@@ -55,9 +55,9 @@ export interface ProcessStep {
 }
 
 export interface TechnicalOpinionRecord {
-  analystId?: number;
+  analystId?: string;
   analystName?: string;
-  technicalResponsibleId?: number;
+  technicalResponsibleId?: string;
   technicalResponsibleName?: string;
   requesterName: string;
   opinionDate: string;
@@ -93,8 +93,8 @@ export interface TechnicalResponsibleForm {
 
 export interface License {
   id: string;
-  analystId?: number;
-  protocolOwnerId?: number;
+  analystId?: string;
+  protocolOwnerId?: string;
   protocolOwnerName?: string;
   processo: string;
   empreendimento: string;

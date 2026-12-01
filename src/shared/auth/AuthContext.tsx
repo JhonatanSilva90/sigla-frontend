@@ -1,5 +1,6 @@
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import {
+  getAuthenticatedSession,
   getStoredSession,
   mockLogin,
   mockLogout,
@@ -11,6 +12,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<AuthSession | null>(() =>
     getStoredSession(),
   );
+
+  useEffect(() => {
+    const token = localStorage.getItem("sigla_auth_token");
+    if (!token) return;
+
+    let mounted = true;
+    getAuthenticatedSession()
+      .then((nextSession) => mounted && setSession(nextSession))
+      .catch(() => {
+        mockLogout();
+        if (mounted) setSession(null);
+      });
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   const login = useCallback(async (email: string, password: string) => {
     const nextSession = await mockLogin(email, password);

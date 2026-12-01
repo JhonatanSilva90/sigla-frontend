@@ -29,9 +29,34 @@ export function AppRoutes() {
       <Route element={<ProtectedRoute />}>
         <Route element={<MainLayout />}>
         {/* Usuários */}
-        <Route path="/users" element={<Users />} />
-        <Route path="/users/new" element={<UserForm />} />
-        <Route path="/users/:id/edit" element={<UserForm />} />
+        <Route
+          element={
+            <ProtectedRoute
+              roles={[
+                "SECRETARY",
+                "COORDINATOR",
+                "ANALYST",
+                "ADMINISTRATIVE",
+              ]}
+            />
+          }
+        >
+          <Route path="/users" element={<Users />} />
+        </Route>
+        <Route
+          element={
+            <ProtectedRoute
+              roles={["SECRETARY", "COORDINATOR", "ADMINISTRATIVE"]}
+            />
+          }
+        >
+          <Route path="/users/new" element={<UserForm />} />
+        </Route>
+        <Route
+          element={<ProtectedRoute roles={["ADMINISTRATIVE"]} />}
+        >
+          <Route path="/users/:id/edit" element={<UserForm />} />
+        </Route>
         <Route
           path="/users/technical-responsible/new"
           element={<TechnicalResponsibleForm />}

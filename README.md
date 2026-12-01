@@ -2,7 +2,7 @@
 
 Frontend do **Sistema Integrado de Gestão de Licenças Ambientais (SIGLA)**. O projeto organiza o protocolo, acompanhamento, análise e emissão de licenças ambientais por perfil de usuário.
 
-> Estado atual: protótipo funcional em React. A interface e os fluxos estão implementados, mas autenticação, persistência e integração principal ainda usam dados simulados ou mocks locais.
+> Estado atual: protótipo funcional em React. Autenticação e gestão de usuários já usam a API do backend; licenças e outros fluxos ainda usam dados simulados ou mocks locais.
 
 ## Tecnologias
 
@@ -75,7 +75,7 @@ Os perfis disponíveis estão em `src/shared/auth/roles.ts`:
 - Administrativo
 - Responsável Técnico
 
-A sessão é simulada pelo módulo `src/shared/auth/authService.ts` e armazenada no `localStorage`. Em produção, essa informação deverá vir do provedor de autenticação real.
+A autenticação usa `POST /auth/login` e `GET /auth/me`. O token JWT e a sessão são armazenados no `localStorage` pelo módulo `src/shared/auth/authService.ts`; o Axios envia o token como Bearer nas chamadas protegidas.
 
 Cada perfil possui sua própria sidebar e um conjunto de rotas:
 
@@ -93,17 +93,7 @@ As regras que limitam quais perfis podem criar novos usuários estão em `src/sh
 
 ### Login
 
-A tela de login possui e-mail e senha. O serviço mockado valida o endereço entre os usuários cadastrados em `src/pages/Users/mocks/user.mock.ts` e utiliza a senha de demonstração `123456`.
-
-Exemplos:
-
-- Coordenador: `ana@email.com`
-- Analista: `gui@email.com`
-- Responsável técnico: `fer@email.com`
-- Administrativo: `lucas@email.com`
-- Secretário: `carlos@email.com`
-
-Após o login, o usuário é redirecionado para a página inicial do perfil e as áreas protegidas exigem a sessão mockada e o perfil correspondente.
+A tela de login valida as credenciais no backend. É necessário iniciar a API e usar uma conta cadastrada no banco. Após o login, o usuário é redirecionado para a página inicial do perfil e as rotas protegidas verificam a sessão e o perfil.
 
 ### Gestão de licenças
 
@@ -182,10 +172,12 @@ A tela de usuários inclui:
 - Tipo e validade do cadastro
 - Cadastro, edição e exclusão de usuários
 - Validade do cadastro
-- Persistência mockada no `localStorage`
-- Formulário compartilhado para todos os perfis
+- Integração real com `GET`, `POST`, `PUT` e `DELETE /users`
+- IDs UUID do backend tratados como `string`
+- Senha inicial obrigatória no cadastro e opcional na edição
+- Permissões de leitura e escrita verificadas no frontend e no backend
 
-Os dados vêm de `src/pages/Users/mocks/user.mock.ts`.
+O formulário e a listagem usam `src/pages/Users/api.ts`. Os mocks locais ainda são utilizados por partes não migradas, como notificações e atribuição de analistas.
 
 ## Sistema de notificações
 
@@ -221,22 +213,21 @@ Datas vencidas são calculadas a partir dos dados mockados; nenhum contador é d
 - Sidebar fixa por perfil
 - Cabeçalho fixo
 - Layout com tema MUI
+- Login real e verificação de sessão com o backend
+- CRUD real de usuários com autorização por perfil
 - CRUD mockado de licenças
 - Detalhes de licenças persistidos no `localStorage`
 - Fluxo visual de protocolo
 - Fluxo visual de parecer técnico
 - Envio visual de processo para análise
-- Cadastro visual de usuários
 - Notificações derivadas dos mocks
 - Build de produção e lint
 
 ### Ainda não integrado ou finalizado
 
-- Login real e autenticação persistente no backend
 - Sessão baseada em cookie HTTP-only ou token seguro
 - Logout funcional
-- Conexão real com o backend
-- Persistência real de usuários, licenças e pareceres no backend
+- Persistência real de licenças e pareceres no backend
 - Upload real de documentos
 - Dados de histórico e tramitações vindos da API
 - Ações restantes dos menus contextuais
@@ -248,6 +239,6 @@ Datas vencidas são calculadas a partir dos dados mockados; nenhum contador é d
 
 ## Configuração HTTP
 
-Existe uma instância Axios em `src/services/api.ts` apontando para `http://localhost:3333`, mas as principais telas ainda não dependem dela.
+Existe uma instância Axios em `src/services/api.ts` apontando para `http://localhost:3333`. Login, sessão e gestão de usuários já utilizam essa instância.
 
-O frontend deve substituir os mocks e os efeitos simulados por chamadas reais a esse backend à medida que os endpoints forem definidos.
+Os demais módulos devem substituir os mocks por chamadas reais conforme seus endpoints forem implementados.

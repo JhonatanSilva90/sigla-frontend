@@ -1,4 +1,4 @@
-import { Role } from "./roles";
+import { ALL_ROLES, Role } from "./roles";
 import type { AuthUser } from "./authService";
 
 export function canEditOriginalProtocol(
@@ -34,24 +34,38 @@ export function getRoleHome(role: Role): string {
 export function allowedTargetsForCreator(creator: Role): Role[] {
   switch (creator) {
     case "SECRETARY":
-      return [
-        "COORDINATOR",
-        "ANALYST",
-        "ADMINISTRATIVE",
-        "TECHNICAL_RESPONSIBLE",
-      ];
-
     case "COORDINATOR":
       return ["ANALYST", "ADMINISTRATIVE", "TECHNICAL_RESPONSIBLE"];
 
-    case "ANALYST":
     case "ADMINISTRATIVE":
-      return ["ANALYST", "ADMINISTRATIVE", "TECHNICAL_RESPONSIBLE"];
+      return [...ALL_ROLES];
 
+    case "ANALYST":
     case "TECHNICAL_RESPONSIBLE":
     default:
       return [];
   }
+}
+
+export function canManageUsers(role: Role): boolean {
+  return role === "ADMINISTRATIVE";
+}
+
+export function canReadUsers(role: Role): boolean {
+  return (
+    role === "SECRETARY" ||
+    role === "COORDINATOR" ||
+    role === "ANALYST" ||
+    role === "ADMINISTRATIVE"
+  );
+}
+
+export function canCreateUsers(role: Role): boolean {
+  return (
+    role === "SECRETARY" ||
+    role === "COORDINATOR" ||
+    role === "ADMINISTRATIVE"
+  );
 }
 
 export function canCreate(creator: Role, target: Role) {

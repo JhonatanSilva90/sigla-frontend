@@ -6,15 +6,26 @@ import {
   MenuItem,
   FormControl,
   InputLabel,
+  Alert,
+  CircularProgress,
 } from "@mui/material";
 import { DateField, FormField } from "@/shared/components";
 import styles from "./UserForm.module.scss";
 import { useEffect, useState } from "react";
-import { Role, ROLE_LABELS } from "@/shared/auth/roles";
-import { allowedTargetsForCreator } from "@/shared/auth/roleUtils";
+import type { Role } from "@/shared/auth/roles";
+import { ROLE_LABELS } from "@/shared/auth/roles";
+import {
+  allowedTargetsForCreator,
+  canManageUsers,
+} from "@/shared/auth/roleUtils";
 import { useCurrentUser } from "@/shared/auth/useCurrentUser";
 import { useNavigate, useParams } from "react-router-dom";
-import { createUser, getUserById, updateUser } from "@/pages/Users/api";
+import {
+  createUser,
+  getUserApiError,
+  getUserById,
+  updateUser,
+} from "@/pages/Users/api";
 
 export function UserForm() {
   const { role: currentUserRole } = useCurrentUser();
@@ -40,25 +51,36 @@ export function UserForm() {
     formacao: "",
     numeroRegistro: "",
     dataValidadeCadastro: "",
+    password: "",
   });
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(Boolean(id));
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!id) return;
 
     let mounted = true;
-    getUserById(Number(id)).then((user) => {
-      if (!mounted || !user) return;
-      setForm({
-        nome: user.nome,
-        email: user.email,
-        cpf: user.cpf,
-        formacao: user.formacao ?? "",
-        numeroRegistro: user.numeroRegistro ?? "",
-        dataValidadeCadastro: user.dataValidadeCadastro ?? "",
+    setLoading(true);
+    getUserById(id)
+      .then((user) => {
+        if (!mounted) return;
+        setForm({
+          nome: user.nome,
+          email: user.email,
+          cpf: user.cpf,
+          formacao: user.formacao ?? "",
+          numeroRegistro: user.numeroRegistro ?? "",
+          dataValidadeCadastro: user.dataValidadeCadastro ?? "",
+          password: "",
+        });
+        setTargetRole(user.role ?? null);
+      })
+      .catch((cause: unknown) => {
+        if (mounted) setError(getUserApiError(cause));
+      })
+      .finally(() => {
+        if (mounted) setLoading(false);
       });
-      if (user.role) setTargetRole(user.role);
-    });
 
     return () => {
       mounted = false;
@@ -74,25 +96,54 @@ export function UserForm() {
     if (!targetRole) return;
 
     setLoading(true);
+    setError(null);
     try {
       if (id) {
-        await updateUser(Number(id), { ...form, role: targetRole });
+        const { password, ...userData } = form;
+        await updateUser(id, {
+          ...userData,
+          role: targetRole,
+          ...(password && { password }),
+        });
       } else {
         await createUser({ ...form, role: targetRole });
       }
       navigate(-1);
+    } catch (cause: unknown) {
+      setError(getUserApiError(cause));
     } finally {
       setLoading(false);
     }
   }
 
-  const isFormValid = !!form.nome && !!form.email;
+  const isFormValid = Boolean(
+    form.nome && form.email && (isEditing || form.password),
+  );
+
+  if (isEditing && !canManageUsers(currentUserRole)) {
+    return (
+      <Box className={styles.container}>
+        <Alert severity="error">
+          Apenas usuários administrativos podem editar cadastros.
+        </Alert>
+      </Box>
+    );
+  }
+
+  if (loading && isEditing) {
+    return (
+      <Box className={styles.container} display="flex" justifyContent="center">
+        <CircularProgress />
+      </Box>
+    );
+  }
 
   if (!targetRole) {
     return (
       <Box className={styles.container}>
+        {error && <Alert severity="error">{error}</Alert>}
         <Typography variant="h5">
-          Você não tem permissão para criar usuários.
+          Você não tem permissão para criar usuários deste perfil.
         </Typography>
       </Box>
     );
@@ -103,6 +154,8 @@ export function UserForm() {
       <Typography variant="h4" className={styles.title}>
         {isEditing ? "Editar Usuário" : "Cadastro de Usuário"}
       </Typography>
+
+      {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
 
       <Box className={styles.section}>
         <FormControl fullWidth>
@@ -134,8 +187,18 @@ export function UserForm() {
             <FormField
               id="email"
               label="E-mail"
+              type="email"
               value={form.email}
               onChange={handleChange}
+              labelColor="var(--grey-700)"
+            />
+            <FormField
+              id="password"
+              label={isEditing ? "Nova senha (opcional)" : "Senha inicial"}
+              type="password"
+              value={form.password}
+              onChange={handleChange}
+              autoComplete="new-password"
               labelColor="var(--grey-700)"
             />
             <FormField

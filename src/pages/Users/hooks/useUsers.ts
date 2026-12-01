@@ -1,5 +1,9 @@
 import { useState, useMemo, useEffect } from "react";
-import { listUsers, createUser, updateUser, deleteUser } from "../api";
+import {
+  deleteUser,
+  getUserApiError,
+  listUsers,
+} from "../api";
 import type { UserDTO } from "../types";
 
 const ROWS_PER_PAGE = 10;
@@ -12,10 +16,21 @@ export function useUsers() {
   const [page, setPage] = useState(1);
 
   const [allUsers, setAllUsers] = useState<UserDTO[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
-    listUsers().then((u) => mounted && setAllUsers(u));
+    listUsers()
+      .then((users) => {
+        if (mounted) setAllUsers(users);
+      })
+      .catch((cause: unknown) => {
+        if (mounted) setError(getUserApiError(cause));
+      })
+      .finally(() => {
+        if (mounted) setLoading(false);
+      });
     return () => {
       mounted = false;
     };
@@ -37,19 +52,16 @@ export function useUsers() {
     page * ROWS_PER_PAGE,
   );
 
-  async function addUser(user: Partial<UserDTO>) {
-    const created = await createUser(user);
-    setAllUsers((prev) => [...prev, created]);
-  }
-
-  async function editUser(id: number, user: Partial<UserDTO>) {
-    const updated = await updateUser(id, user);
-    setAllUsers((prev) => prev.map((item) => (item.id === id ? updated : item)));
-  }
-
-  async function removeUser(id: number) {
-    await deleteUser(id);
-    setAllUsers((prev) => prev.filter((item) => item.id !== id));
+  async function removeUser(id: string): Promise<boolean> {
+    setError(null);
+    try {
+      await deleteUser(id);
+      setAllUsers((previous) => previous.filter((item) => item.id !== id));
+      return true;
+    } catch (cause: unknown) {
+      setError(getUserApiError(cause));
+      return false;
+    }
   }
 
   return {
@@ -57,8 +69,8 @@ export function useUsers() {
     users: paginatedUsers,
     totalPages,
     page,
-    addUser,
-    editUser,
+    loading,
+    error,
     removeUser,
 
     // filtros

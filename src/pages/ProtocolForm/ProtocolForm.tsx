@@ -15,6 +15,8 @@ import type {
   AtividadeLicenciada,
   TipoLicenca,
 } from "@/shared/types/licenciamento.types";
+import { createLicense } from "@/shared/components/LicenseTable/api";
+import type { License } from "@/shared/components/LicenseTable/types";
 
 export function ProtocolForm() {
   const [form, setForm] = useState({ protocolo: "", data: "", descricao: "" });
@@ -27,8 +29,55 @@ export function ProtocolForm() {
     setForm((p) => ({ ...p, [id]: value }));
   }
 
-  function handleSubmit() {
-    console.log("Protocolo salvo", form, { licenseType, activityId, files });
+  async function handleSubmit() {
+    const atividadeNome = atividade?.nome ?? "Atividade não informada";
+
+    const license: Omit<License, "id"> = {
+      processo: form.protocolo || "PROTO-PENDENTE",
+      empreendimento: atividadeNome,
+      tipoLicenca: licenseType || "Licença Ambiental",
+      status: "PROTOCOLADO",
+      validade: form.data,
+      cliente: {
+        nome: "Cliente não informado",
+        cpf: "",
+        email: "",
+        telefone: "",
+      },
+      responsavelTecnico: {
+        nome: "",
+        cpf: "",
+        rg: "",
+        sexo: "",
+        dataNascimento: "",
+        naturalidade: "",
+        nacionalidade: "",
+        profissao: "",
+        conselho: "",
+        registroConselho: "",
+        especializacoes: "",
+        telefone: "",
+        celular: "",
+        email: "",
+        endereco: "",
+        numero: "",
+        bairro: "",
+        municipio: "",
+        cep: "",
+      },
+      tramitacoes: [{ data: form.data, descricao: form.descricao, orgao: "Órgão Ambiental" }],
+      documentos: [],
+      observacoes: form.descricao,
+      titulosEmitidos: [],
+      andamentoProcesso: [{ nome: "Protocolo", concluido: true, data: form.data }],
+      zipDocumentosUrl: "",
+    };
+
+    await createLicense(license);
+    setForm({ protocolo: "", data: "", descricao: "" });
+    setLicenseType("");
+    setActivityId("");
+    setFiles({});
   }
 
   function handleFileChange(docId: string, file: File | null) {

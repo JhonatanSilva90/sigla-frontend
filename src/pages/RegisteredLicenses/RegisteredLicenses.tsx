@@ -12,11 +12,15 @@ import {
   MenuItem,
   Button,
 } from "@mui/material";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { USER_MOCK } from "../Users/mocks/user.mock";
 import type { UserDTO } from "@/pages/Users/types";
 
-import { LICENSES_MOCK } from "@/shared/components/LicenseTable/mocks/licenses.mock";
+import {
+  assignAnalyst,
+  listLicenses,
+  updateLicenseStatus,
+} from "@/shared/components/LicenseTable/api";
 import type { License } from "@/shared/components/LicenseTable/types";
 import styles from "./RegisteredLicenses.module.scss";
 
@@ -27,27 +31,31 @@ type LicenseWithAnalyst = License & {
 const analysts: UserDTO[] = USER_MOCK.filter((user) => user.role === "ANALYST");
 
 export function RegisteredLicenses() {
-  const [licenses, setLicenses] = useState<LicenseWithAnalyst[]>(LICENSES_MOCK);
+  const [licenses, setLicenses] = useState<LicenseWithAnalyst[]>([]);
+
+  useEffect(() => {
+    let mounted = true;
+    listLicenses().then((items) => mounted && setLicenses(items));
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   const protocolledLicenses = licenses.filter(
     (license) => license.status === "PROTOCOLADO",
   );
 
-  const handleAssignAnalyst = (licenseId: string, analystId: number) => {
+  const handleAssignAnalyst = async (licenseId: string, analystId: number) => {
+    const updated = await assignAnalyst(licenseId, analystId);
     setLicenses((prev) =>
-      prev.map((license) =>
-        license.id === licenseId ? { ...license, analystId } : license,
-      ),
+      prev.map((license) => (license.id === licenseId ? updated : license)),
     );
   };
 
-  const handleSendToAnalysis = (licenseId: string) => {
+  const handleSendToAnalysis = async (licenseId: string) => {
+    const updated = await updateLicenseStatus(licenseId, "EM_ANDAMENTO");
     setLicenses((prev) =>
-      prev.map((license) =>
-        license.id === licenseId
-          ? { ...license, status: "EM_ANDAMENTO" }
-          : license,
-      ),
+      prev.map((license) => (license.id === licenseId ? updated : license)),
     );
   };
 

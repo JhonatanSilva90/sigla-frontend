@@ -6,7 +6,8 @@
  * Nenhum número é hardcoded aqui.
  */
 import type { Role } from "@/shared/auth/roles";
-import { LICENSES_MOCK } from "@/shared/components/LicenseTable/mocks/licenses.mock";
+import { listLicenses } from "@/shared/components/LicenseTable/api";
+import type { License } from "@/shared/components/LicenseTable/types";
 import { USER_MOCK } from "@/pages/Users/mocks/user.mock";
 import type { NotificationMap } from "./types";
 
@@ -34,17 +35,17 @@ function today(): Date {
  * Total de processos com status PROTOCOLADO.
  * Usado por: COORDINATOR, SECRETARY → "protocols"
  */
-function countProtocolized(): number {
-  return LICENSES_MOCK.filter((l) => l.status === "PROTOCOLADO").length;
+function countProtocolized(licenses: License[]): number {
+  return licenses.filter((l) => l.status === "PROTOCOLADO").length;
 }
 
 /**
  * Total de licenças vencidas (status VENCIDA ou validade < hoje).
  * Usado por: COORDINATOR, SECRETARY, ANALYST → "licenses"
  */
-function countExpiredLicenses(): number {
+function countExpiredLicenses(licenses: License[]): number {
   const t = today();
-  return LICENSES_MOCK.filter((l) => {
+  return licenses.filter((l) => {
     if (l.status === "VENCIDA") return true;
     return parseBRDate(l.validade) < t;
   }).length;
@@ -66,8 +67,8 @@ function countExpiredUsers(): number {
  * Total de licenças em análise (EM_ANDAMENTO) com atualizações pendentes.
  * Usado por: ANALYST → "analyses"
  */
-function countLicensesInAnalysis(): number {
-  return LICENSES_MOCK.filter((l) => l.status === "EM_ANDAMENTO").length;
+function countLicensesInAnalysis(licenses: License[]): number {
+  return licenses.filter((l) => l.status === "EM_ANDAMENTO").length;
 }
 
 /**
@@ -75,8 +76,8 @@ function countLicensesInAnalysis(): number {
  * Critério mock: processos EM_ANDAMENTO ou PROTOCOLADO.
  * Usado por: TECHNICAL_RESPONSIBLE → "tracker"
  */
-function countTrackerMovements(): number {
-  return LICENSES_MOCK.filter(
+function countTrackerMovements(licenses: License[]): number {
+  return licenses.filter(
     (l) => l.status === "EM_ANDAMENTO" || l.status === "PROTOCOLADO"
   ).length;
 }
@@ -85,25 +86,25 @@ function countTrackerMovements(): number {
 // Mapa de notificações por role — fonte única de verdade
 // ---------------------------------------------------------------------------
 
-function buildNotificationMap(role: Role): NotificationMap {
+function buildNotificationMap(role: Role, licenses: License[]): NotificationMap {
   switch (role) {
     case "COORDINATOR":
     case "SECRETARY":
       return {
-        protocols: countProtocolized(),
-        licenses: countExpiredLicenses(),
+        protocols: countProtocolized(licenses),
+        licenses: countExpiredLicenses(licenses),
         users: countExpiredUsers(),
       };
 
     case "ANALYST":
       return {
-        licenses: countExpiredLicenses(),
-        analyses: countLicensesInAnalysis(),
+        licenses: countExpiredLicenses(licenses),
+        analyses: countLicensesInAnalysis(licenses),
       };
 
     case "TECHNICAL_RESPONSIBLE":
       return {
-        tracker: countTrackerMovements(),
+        tracker: countTrackerMovements(licenses),
       };
 
     default:
@@ -123,5 +124,6 @@ export async function fetchNotificationsByRole(
   role: Role
 ): Promise<NotificationMap> {
   await new Promise((resolve) => setTimeout(resolve, 300));
-  return buildNotificationMap(role);
+  const licenses = await listLicenses();
+  return buildNotificationMap(role, licenses);
 }

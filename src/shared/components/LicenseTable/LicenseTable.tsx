@@ -1,6 +1,6 @@
 import { Box, Button, IconButton, Typography } from "@mui/material";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
-import MoreVertIcon from "@mui/icons-material/MoreVert";
+import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import { useNavigate } from "react-router-dom";
 import { DataTable, type Column } from "../DataTable/";
 import { TablePagination } from "../TablePagination/";
@@ -17,8 +17,15 @@ function getStatusLabel(status: LicenseStatus | "TODOS") {
 export function LicenseTable() {
   const navigate = useNavigate();
 
-  const { data, setStatus, page, setPage, totalPages, status } =
-    useLicenseTable();
+  const {
+    data,
+    setStatus,
+    page,
+    setPage,
+    totalPages,
+    status,
+    removeLicense,
+  } = useLicenseTable();
 
   const columns: Column<(typeof data)[number]>[] = [
     {
@@ -61,13 +68,22 @@ export function LicenseTable() {
       key: "actions",
       header: "Ações",
       align: "center",
-      render: () => (
+      render: (row) => (
         <>
-          <IconButton size="small">
+          <IconButton
+            size="small"
+            aria-label="Editar licença"
+            onClick={() => navigate(`/licenses/${row.id}`)}
+          >
             <EditOutlinedIcon fontSize="small" />
           </IconButton>
-          <IconButton size="small">
-            <MoreVertIcon fontSize="small" />
+          <IconButton
+            size="small"
+            aria-label="Excluir licença"
+            color="error"
+            onClick={() => void removeLicense(row.id)}
+          >
+            <DeleteOutlineIcon fontSize="small" />
           </IconButton>
         </>
       ),
@@ -76,7 +92,12 @@ export function LicenseTable() {
 
   return (
     <Box className={styles.container}>
-      <Typography variant="h6">Acompanhamento de Licenças</Typography>
+      <Box display="flex" justifyContent="space-between" alignItems="center">
+        <Typography variant="h6">Acompanhamento de Licenças</Typography>
+        <Button variant="contained" onClick={() => navigate("/technical-responsible/protocol")}>
+          Nova Licença
+        </Button>
+      </Box>
       <Box className={styles.table}>
         {/* Filtros */}
         <Box className={styles.filters}>

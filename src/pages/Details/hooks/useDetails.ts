@@ -1,9 +1,17 @@
-import { LICENSES_MOCK } from "@/shared/components/LicenseTable/mocks/licenses.mock";
+import { useEffect, useState } from "react";
+import { getLicenseById } from "@/shared/components/LicenseTable/api";
+import type { License } from "@/shared/components/LicenseTable/types";
 
 export function useDetails(id: string) {
-  const license = LICENSES_MOCK.find((item) => item.id === id);
+  const [license, setLicense] = useState<License>();
 
-  return {
-    license,
-  };
+  useEffect(() => {
+    let mounted = true;
+    getLicenseById(id).then((item) => mounted && setLicense(item));
+    return () => {
+      mounted = false;
+    };
+  }, [id]);
+
+  return { license };
 }

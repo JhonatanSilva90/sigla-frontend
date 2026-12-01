@@ -112,9 +112,12 @@ A tela de acompanhamento permite:
 - Filtrar licenças por status
 - Paginar resultados
 - Abrir os detalhes de um processo
-- Exibir ações de edição e menu
+- Criar licença pelo fluxo de protocolo
+- Excluir licença
+- Alterar o status persistido no mock
+- Atribuir analista a processos protocolados
 
-Os dados vêm do mock `src/shared/components/LicenseTable/mocks/licenses.mock.ts`.
+Os dados iniciais vêm de `src/shared/components/LicenseTable/mocks/licenses.mock.ts` e são persistidos no `localStorage` pela API mockada em `src/shared/components/LicenseTable/api.ts`.
 
 Os detalhes de uma licença apresentam:
 
@@ -213,7 +216,8 @@ Datas vencidas são calculadas a partir dos dados mockados; nenhum contador é d
 - Sidebar fixa por perfil
 - Cabeçalho fixo
 - Layout com tema MUI
-- Detalhes de licenças com dados mockados
+- CRUD mockado de licenças
+- Detalhes de licenças persistidos no `localStorage`
 - Fluxo visual de protocolo
 - Fluxo visual de parecer técnico
 - Envio visual de processo para análise
@@ -227,7 +231,7 @@ Datas vencidas são calculadas a partir dos dados mockados; nenhum contador é d
 - Sessão baseada em cookie HTTP-only ou token seguro
 - Logout funcional
 - Conexão real com o backend
-- Persistência de usuários, licenças e pareceres
+- Persistência real de usuários, licenças e pareceres no backend
 - Upload real de documentos
 - Dados de histórico e tramitações vindos da API
 - Ações dos botões de editar e menu

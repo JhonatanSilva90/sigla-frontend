@@ -17,7 +17,9 @@ import {
 } from "@mui/material";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
-import { DataTable, TablePagination, type Column } from "@/shared/components";
+import { DataTable } from "@/shared/components/DataTable/DataTable";
+import type { Column } from "@/shared/components/DataTable/types";
+import { TablePagination } from "@/shared/components/TablePagination/TablePagination";
 import { ROLE_LABELS } from "@/shared/auth/roles";
 import type { UserDTO } from "./types";
 import styles from "./Users.module.scss";

@@ -48,6 +48,14 @@ export interface ProcessStep {
   data?: string;
 }
 
+export interface TechnicalOpinionRecord {
+  requesterName: string;
+  opinionDate: string;
+  conclusion: "FAVORABLE" | "UNFAVORABLE" | "CONDITIONAL";
+  justification: string;
+  observations: string;
+}
+
 export interface TechnicalResponsibleForm {
   nome: string;
   cpf: string;
@@ -100,6 +108,8 @@ export interface License {
   titulosEmitidos: IssuedTitle[];
 
   andamentoProcesso: ProcessStep[];
+
+  pareceresTecnicos?: TechnicalOpinionRecord[];
 
   zipDocumentosUrl: string;
 }

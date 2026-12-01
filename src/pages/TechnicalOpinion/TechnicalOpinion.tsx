@@ -1,4 +1,5 @@
 import {
+  Alert,
   Box,
   Button,
   CircularProgress,
@@ -17,13 +18,17 @@ import type { OpinionConclusion } from "./types";
 export function TechnicalOpinion() {
   const {
     form,
+    licenses,
     submitted,
     loading,
+    error,
     isValid,
     handleChange,
     handleSubmit,
     handleReset,
   } = useTechnicalOpinion();
+
+  const selectedLicense = licenses.find((license) => license.id === form.processNumber);
 
   if (submitted) {
     return (
@@ -34,7 +39,7 @@ export function TechnicalOpinion() {
             Parecer registrado com sucesso!
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Processo: <strong>{form.processNumber}</strong>
+            Processo: <strong>{selectedLicense?.processo ?? form.processNumber}</strong>
           </Typography>
           <Typography variant="body2" color="text.secondary">
             Conclusão:{" "}
@@ -57,13 +62,25 @@ export function TechnicalOpinion() {
     >
       <Typography variant="h6">Parecer Técnico</Typography>
 
+      {error && <Alert severity="error">{error}</Alert>}
+
       <Box className={styles.fieldsGrid}>
-        <FormField
-          id="processNumber"
-          label="Número do Processo *"
-          value={form.processNumber}
-          onChange={(e) => handleChange("processNumber", e.target.value)}
-        />
+        <FormControl variant="outlined" size="small">
+          <InputLabel id="process-number-label">Processo em Análise *</InputLabel>
+          <Select
+            labelId="process-number-label"
+            label="Processo em Análise *"
+            value={form.processNumber}
+            onChange={(e) => handleChange("processNumber", e.target.value)}
+          >
+            <MenuItem value="" disabled>Selecione um processo</MenuItem>
+            {licenses.map((license) => (
+              <MenuItem key={license.id} value={license.id}>
+                {license.processo} - {license.empreendimento}
+              </MenuItem>
+            ))}
+          </Select>
+        </FormControl>
         <FormField
           id="requesterName"
           label="Nome do Requerente *"

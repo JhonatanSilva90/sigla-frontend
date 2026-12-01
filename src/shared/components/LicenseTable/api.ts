@@ -1,5 +1,9 @@
 import { LICENSES_MOCK } from "./mocks/licenses.mock";
-import type { License, LicenseStatus } from "./types";
+import type {
+  License,
+  LicenseStatus,
+  TechnicalOpinionRecord,
+} from "./types";
 
 const STORAGE_KEY = "sigla_mock_licenses";
 
@@ -74,6 +78,43 @@ export async function updateLicenseStatus(
   status: LicenseStatus,
 ): Promise<License> {
   return updateLicense(id, { status });
+}
+
+export async function registerTechnicalOpinion(
+  id: string,
+  opinion: TechnicalOpinionRecord,
+): Promise<License> {
+  await new Promise((resolve) => setTimeout(resolve, 300));
+
+  const current = licenses.find((license) => license.id === id);
+  if (!current) throw new Error("Licença não encontrada.");
+
+  const conclusionLabel = {
+    FAVORABLE: "Favorável",
+    UNFAVORABLE: "Desfavorável",
+    CONDITIONAL: "Condicionado",
+  }[opinion.conclusion];
+
+  return updateLicense(id, {
+    pareceresTecnicos: [...(current.pareceresTecnicos ?? []), opinion],
+    tramitacoes: [
+      ...current.tramitacoes,
+      {
+        data: opinion.opinionDate,
+        descricao: `Parecer técnico registrado: ${conclusionLabel}. ${opinion.justification}`,
+        orgao: "Análise Técnica",
+      },
+    ],
+    titulosEmitidos: [
+      ...current.titulosEmitidos,
+      {
+        tipo: "PARECER_TECNICO",
+        numeroControle: `PT-${current.processo}-${Date.now()}`,
+        dataEmissao: opinion.opinionDate,
+      },
+    ],
+    observacoes: opinion.observations || current.observacoes,
+  });
 }
 
 export async function assignAnalyst(

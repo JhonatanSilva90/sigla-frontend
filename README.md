@@ -156,16 +156,16 @@ Os processos exibidos nessa tela são fixos no componente e não vêm da API.
 
 ### Parecer técnico
 
-O analista pode registrar:
+O analista pode selecionar uma licença em andamento e registrar:
 
-- Número do processo
+- Processo relacionado
 - Nome do requerente
 - Data do parecer
-- Conclusão favorável ou desfavorável
+- Conclusão favorável, desfavorável ou condicionada
 - Justificativa
 - Observações
 
-O envio simula uma espera de API e exibe uma confirmação local.
+O parecer é persistido no `localStorage`, junto da licença selecionada. O histórico de tramitações e o título emitido também são atualizados; o envio exibe uma confirmação local.
 
 ### Gestão de usuários
 

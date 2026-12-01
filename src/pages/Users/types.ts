@@ -8,4 +8,6 @@ export interface UserDTO {
   role?: Role;
   formacao?: string;
   numeroRegistro?: string;
+  /** Formato DD/MM/YYYY */
+  dataValidadeCadastro?: string;
 }

@@ -14,7 +14,7 @@ import {
 } from "@mui/material";
 import { useState } from "react";
 import { USER_MOCK } from "../Users/mocks/user.mock";
-import type { UserDTO } from "@/features/users/User/types";
+import type { UserDTO } from "@/pages/Users/types";
 
 import { LICENSES_MOCK } from "@/shared/components/LicenseTable/mocks/licenses.mock";
 import type { License } from "@/shared/components/LicenseTable/types";

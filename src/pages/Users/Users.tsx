@@ -33,6 +33,11 @@ const userColumns: Column<UserDTO>[] = [
     render: (row) => row.numeroRegistro,
   },
   {
+    key: "dataValidadeCadastro",
+    header: "Validade do Cadastro",
+    render: (row) => row.dataValidadeCadastro ?? "-",
+  },
+  {
     key: "actions",
     header: "Ações",
     align: "center",

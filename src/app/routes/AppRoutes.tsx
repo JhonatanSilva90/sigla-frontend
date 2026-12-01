@@ -8,6 +8,7 @@ import {
   ProtocolForm,
   LicenseTracker,
   StandardDocuments,
+  TechnicalOpinion,
 } from "@/pages";
 import { UserForm, TechnicalResponsibleForm } from "@/features/users";
 import { MainLayout } from "@/layouts";
@@ -16,6 +17,9 @@ import { RoleLayout } from "@/shared/layouts/RoleLayout";
 export function AppRoutes() {
   return (
     <Routes>
+      {/* Rota padrão */}
+      <Route path="/" element={<Navigate to="/login" replace />} />
+
       {/* Rotas públicas */}
       <Route path="/login" element={<Login />} />
 
@@ -58,7 +62,7 @@ export function AppRoutes() {
           path="secretary"
           element={
             <RoleLayout
-              title="SECRETARIA"
+              title="SECRETÁRIO"
               menuItems={[
                 { label: "Licenças", path: "licenses" },
                 { label: "Usuários", path: "users" },
@@ -103,6 +107,7 @@ export function AppRoutes() {
               title="ANALISTA"
               menuItems={[
                 { label: "Licenças", path: "licenses" },
+                { label: "Parecer Técnico", path: "opinions" },
                 { label: "Usuários", path: "users" },
                 { label: "Documentos Padrão", path: "standard-documents" },
               ]}
@@ -111,28 +116,7 @@ export function AppRoutes() {
         >
           <Route index element={<Navigate to="licenses" replace />} />
           <Route path="licenses" element={<LicenseTable />} />
-          <Route path="users" element={<Users />} />
-          <Route path="standard-documents" element={<StandardDocuments />} />
-        </Route>
-
-        {/* Rota aninhada - Coordenador */}
-        <Route
-          path="coordinator"
-          element={
-            <RoleLayout
-              title="COORDENADOR"
-              menuItems={[
-                { label: "Protocolos", path: "protocols" },
-                { label: "Licenças", path: "licenses" },
-                { label: "Usuários", path: "users" },
-                { label: "Documentos Padrão", path: "standard-documents" },
-              ]}
-            />
-          }
-        >
-          <Route index element={<Navigate to="protocols" replace />} />
-          <Route path="protocols" element={<RegisteredLicenses />} />
-          <Route path="licenses" element={<LicenseTable />} />
+          <Route path="opinions" element={<TechnicalOpinion />} />
           <Route path="users" element={<Users />} />
           <Route path="standard-documents" element={<StandardDocuments />} />
         </Route>

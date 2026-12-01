@@ -1,77 +1,232 @@
-# React + TypeScript + Vite
+# SIGLA Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Frontend do **Sistema Integrado de Gestão de Licenças Ambientais (SIGLA)**. O projeto organiza o protocolo, acompanhamento, análise e emissão de licenças ambientais por perfil de usuário.
 
-Currently, two official plugins are available:
+> Estado atual: protótipo funcional em React. A interface e os fluxos estão implementados, mas autenticação, persistência e integração principal ainda usam dados simulados ou mocks locais.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Tecnologias
 
-## React Compiler
+- React 19
+- TypeScript
+- Vite
+- React Router
+- Material UI
+- SCSS Modules
+- Axios
+- Dayjs
+- Yup
+- ESLint
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Executando o projeto
 
-## Expanding the ESLint configuration
+### Pré-requisitos
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+- Node.js
+- npm
 
-```js
-export default defineConfig([
-  globalIgnores(["dist"]),
-  {
-    files: ["**/*.{ts,tsx}"],
-    extends: [
-      // Other configs...
+### Instalação e desenvolvimento
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ["./tsconfig.node.json", "./tsconfig.app.json"],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-]);
+```bash
+npm install
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+A Vite informa no terminal a URL local disponível, normalmente `http://localhost:5173`.
 
-```js
-// eslint.config.js
-import reactX from "eslint-plugin-react-x";
-import reactDom from "eslint-plugin-react-dom";
+### Verificação e build
 
-export default defineConfig([
-  globalIgnores(["dist"]),
-  {
-    files: ["**/*.{ts,tsx}"],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs["recommended-typescript"],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ["./tsconfig.node.json", "./tsconfig.app.json"],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-]);
+```bash
+npm run lint
+npm run build
+npm run preview
 ```
 
-# sigla-frontend
+## Arquitetura geral
 
-Frontend do Sistema Integrado de Gestão de Licenças Ambientais (SIGLA)
+A aplicação inicia em `src/main.tsx` e monta o tema, o roteador e o provedor de notificações em `src/App.tsx`.
+
+As rotas ficam em `src/app/routes/AppRoutes.tsx`. O layout principal contém o cabeçalho, o conteúdo e o rodapé. As áreas internas por perfil combinam o layout principal com uma sidebar fixa.
+
+Estrutura principal:
+
+```text
+src/
+├── app/routes/           Rotas da aplicação
+├── features/users/       Formulários específicos de usuários
+├── layouts/              Layout principal
+├── pages/                Páginas e fluxos do produto
+├── services/             Configuração HTTP compartilhada
+├── shared/auth/          Perfis e permissões simulados
+├── shared/components/    Tabelas, formulários, menu e componentes reutilizáveis
+├── shared/layouts/       Layout baseado no perfil do usuário
+├── shared/notifications/ Sistema de contadores e badges
+├── shared/data/          Catálogos de licenciamento
+├── shared/types/         Tipos compartilhados
+└── theme/                Tema MUI e variáveis CSS
+```
+
+## Perfis de usuário
+
+Os perfis disponíveis estão em `src/shared/auth/roles.ts`:
+
+- Secretário
+- Coordenador
+- Analista
+- Administrativo
+- Responsável Técnico
+
+O usuário atual é simulado pelo `mockRole` armazenado no `localStorage`. O papel padrão é `SECRETARY`. Em produção, essa informação deverá vir do provedor de autenticação.
+
+Cada perfil possui sua própria sidebar e um conjunto de rotas:
+
+| Perfil              | Menus principais                                       |
+| ------------------- | ------------------------------------------------------ |
+| Responsável Técnico | Rastreamento, Protocolo, Documentos Padrão             |
+| Secretário          | Licenças, Usuários, Documentos Padrão                  |
+| Coordenador         | Protocolos, Licenças, Usuários, Documentos Padrão      |
+| Analista            | Licenças, Parecer Técnico, Usuários, Documentos Padrão |
+| Administrativo      | Usuários, Documentos Padrão                            |
+
+As regras que limitam quais perfis podem criar novos usuários estão em `src/shared/auth/roleUtils.ts`.
+
+## Funcionalidades principais
+
+### Login
+
+A tela de login possui e-mail e senha. O envio atual simula uma espera de dois segundos e não realiza autenticação nem redirecionamento.
+
+### Gestão de licenças
+
+A tela de acompanhamento permite:
+
+- Filtrar licenças por status
+- Paginar resultados
+- Abrir os detalhes de um processo
+- Exibir ações de edição e menu
+
+Os dados vêm do mock `src/shared/components/LicenseTable/mocks/licenses.mock.ts`.
+
+Os detalhes de uma licença apresentam:
+
+- Dados do cliente
+- Responsável técnico
+- Histórico de tramitações
+- Títulos emitidos
+- Documentos anexados
+- Andamento do processo
+- Download individual e em lote
+
+### Coordenação de processos
+
+O coordenador visualiza processos protocolados e pode atribuir um analista antes de enviá-los para análise.
+
+Atualmente essa alteração ocorre apenas no estado React local, sem persistência.
+
+### Protocolo de licença
+
+O responsável técnico pode selecionar:
+
+- Tipo de atividade
+- Tipo de licença
+- Data do protocolo
+- Descrição
+- Documentos obrigatórios
+- Arquivos anexados
+
+Os tipos de atividade, licença e documentos são definidos em `src/shared/data/licenciamentoCatalog.ts`. O envio atual registra os dados no console.
+
+### Rastreamento
+
+A tela de rastreamento exibe protocolos em uma tabela e demonstra o andamento através de um componente do tipo stepper.
+
+Os processos exibidos nessa tela são fixos no componente e não vêm da API.
+
+### Parecer técnico
+
+O analista pode registrar:
+
+- Número do processo
+- Nome do requerente
+- Data do parecer
+- Conclusão favorável ou desfavorável
+- Justificativa
+- Observações
+
+O envio simula uma espera de API e exibe uma confirmação local.
+
+### Gestão de usuários
+
+A tela de usuários inclui:
+
+- Listagem de usuários
+- Filtros por nome, CPF e e-mail
+- Paginação
+- Tipo e validade do cadastro
+- Cadastro de usuários
+- Formulário específico para responsáveis técnicos
+
+Os dados vêm de `src/pages/Users/mocks/user.mock.ts`.
+
+## Sistema de notificações
+
+As contagens dos menus são calculadas em `src/shared/notifications/notificationService.ts`.
+
+Regras atuais:
+
+- Coordenador e secretário: processos protocolados, licenças vencidas e cadastros vencidos
+- Analista: licenças vencidas e licenças em análise
+- Responsável técnico: movimentos em rastreamento
+
+Datas vencidas são calculadas a partir dos dados mockados; nenhum contador é definido manualmente. Ao acessar uma rota, sua notificação correspondente é zerada apenas no estado da aplicação.
+
+## Layout e componentes compartilhados
+
+- `src/layouts/MainLayout`: cabeçalho, conteúdo e rodapé
+- `src/shared/layouts/RoleLayout`: combina sidebar fixa e página interna
+- `src/shared/components/Menu`: navegação lateral com badges
+- `src/shared/components/template/AppHeader`: cabeçalho fixo e menu do usuário
+- `src/shared/components/DataTable`: tabela reutilizável
+- `src/shared/components/LicenseTable`: acompanhamento de licenças
+- `src/shared/components/LicenseStepper`: etapas de andamento
+- `src/shared/components/FileUpload`: seleção de arquivos
+- `src/shared/components/FormField` e `DateField`: campos reutilizáveis
+- `src/theme`: tema MUI e variáveis visuais
+
+## Estado atual da integração
+
+### Já implementado
+
+- Navegação entre perfis e páginas
+- Filtros e paginação
+- Sidebar fixa por perfil
+- Cabeçalho fixo
+- Layout com tema MUI
+- Detalhes de licenças com dados mockados
+- Fluxo visual de protocolo
+- Fluxo visual de parecer técnico
+- Envio visual de processo para análise
+- Cadastro visual de usuários
+- Notificações derivadas dos mocks
+- Build de produção e lint
+
+### Ainda não integrado ou finalizado
+
+- Login real e autenticação persistente
+- Proteção das rotas por perfil
+- Redirecionamento após autenticação
+- Logout funcional
+- Conexão real com o backend
+- Persistência de usuários, licenças e pareceres
+- Upload real de documentos
+- Dados de histórico e tramitações vindos da API
+- Ações dos botões de editar e menu
+- Loading, erros e mensagens vindos da API
+- Tratamento de sessão expirada
+- Testes automatizados
+- Code splitting e otimização do tamanho do bundle
+
+## Configuração HTTP
+
+Existe uma instância Axios em `src/services/api.ts` apontando para `http://localhost:3333`, mas as principais telas ainda não dependem dela.
+
+O frontend deve substituir os mocks e os efeitos simulados por chamadas reais a esse backend à medida que os endpoints forem definidos.

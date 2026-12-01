@@ -1,4 +1,4 @@
-import { type FC } from "react";
+import { useState, type FC } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Stack,
@@ -8,16 +8,48 @@ import {
   TextField,
   IconButton,
   Box,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
 } from "@mui/material";
-import MoreVertIcon from "@mui/icons-material/MoreVert";
+import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
+import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import { DataTable, TablePagination, type Column } from "@/shared/components";
 import { ROLE_LABELS } from "@/shared/auth/roles";
 import type { UserDTO } from "./types";
 import styles from "./Users.module.scss";
 import { useUsers } from "./hooks/useUsers";
 
-/* ----- Colunas ----- */
-const userColumns: Column<UserDTO>[] = [
+export const Users: FC = () => {
+  const navigate = useNavigate();
+  const [userToDelete, setUserToDelete] = useState<UserDTO | null>(null);
+
+  function handleAdd() {
+    navigate("/users/new");
+  }
+
+  const {
+    users,
+    totalPages,
+    page,
+    nomeFilter,
+    cpfFilter,
+    emailFilter,
+    setNomeFilter,
+    setCpfFilter,
+    setEmailFilter,
+    setPage,
+    removeUser,
+  } = useUsers();
+
+  async function handleConfirmDelete() {
+    if (!userToDelete) return;
+    await removeUser(userToDelete.id);
+    setUserToDelete(null);
+  }
+
+  const userColumns: Column<UserDTO>[] = [
   {
     key: "tipo",
     header: "Tipo de Usuário",
@@ -41,33 +73,27 @@ const userColumns: Column<UserDTO>[] = [
     key: "actions",
     header: "Ações",
     align: "center",
-    render: () => (
-      <IconButton size="small">
-        <MoreVertIcon />
-      </IconButton>
+    render: (row) => (
+      <Stack direction="row" spacing={0.5} justifyContent="center">
+        <IconButton
+          size="small"
+          aria-label="Editar usuário"
+          onClick={() => navigate(`/users/${row.id}/edit`)}
+        >
+          <EditOutlinedIcon fontSize="small" />
+        </IconButton>
+        <IconButton
+          size="small"
+          aria-label="Excluir usuário"
+          color="error"
+          onClick={() => setUserToDelete(row)}
+        >
+          <DeleteOutlineIcon fontSize="small" />
+        </IconButton>
+      </Stack>
     ),
   },
 ];
-
-export const Users: FC = () => {
-  const navigate = useNavigate();
-
-  function handleAdd() {
-    navigate("/users/new");
-  }
-
-  const {
-    users,
-    totalPages,
-    page,
-    nomeFilter,
-    cpfFilter,
-    emailFilter,
-    setNomeFilter,
-    setCpfFilter,
-    setEmailFilter,
-    setPage,
-  } = useUsers();
 
   return (
     <Box className={styles.container}>
@@ -111,6 +137,19 @@ export const Users: FC = () => {
         onChange={setPage}
         align="flex-end"
       />
+
+      <Dialog open={Boolean(userToDelete)} onClose={() => setUserToDelete(null)}>
+        <DialogTitle>Excluir usuário?</DialogTitle>
+        <DialogContent>
+          {userToDelete?.nome} será removido da lista local.
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setUserToDelete(null)}>Cancelar</Button>
+          <Button color="error" variant="contained" onClick={handleConfirmDelete}>
+            Excluir
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 };

@@ -30,6 +30,7 @@ export function AppRoutes() {
         {/* Usuários */}
         <Route path="/users" element={<Users />} />
         <Route path="/users/new" element={<UserForm />} />
+        <Route path="/users/:id/edit" element={<UserForm />} />
         <Route
           path="/users/technical-responsible/new"
           element={<TechnicalResponsibleForm />}

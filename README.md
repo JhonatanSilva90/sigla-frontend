@@ -172,8 +172,10 @@ A tela de usuários inclui:
 - Filtros por nome, CPF e e-mail
 - Paginação
 - Tipo e validade do cadastro
-- Cadastro de usuários
-- Formulário específico para responsáveis técnicos
+- Cadastro, edição e exclusão de usuários
+- Validade do cadastro
+- Persistência mockada no `localStorage`
+- Formulário compartilhado para todos os perfis
 
 Os dados vêm de `src/pages/Users/mocks/user.mock.ts`.
 

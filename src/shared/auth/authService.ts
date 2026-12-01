@@ -19,7 +19,18 @@ export async function mockLogin(email: string, password: string): Promise<AuthSe
   await new Promise((resolve) => setTimeout(resolve, 500));
 
   const normalizedEmail = email.trim().toLowerCase();
-  const mockUser = USER_MOCK.find(
+  let mockUsers = USER_MOCK;
+
+  const storedUsers = localStorage.getItem("sigla_mock_users");
+  if (storedUsers) {
+    try {
+      mockUsers = JSON.parse(storedUsers);
+    } catch {
+      localStorage.removeItem("sigla_mock_users");
+    }
+  }
+
+  const mockUser = mockUsers.find(
     (user) => user.email.toLowerCase() === normalizedEmail,
   );
 

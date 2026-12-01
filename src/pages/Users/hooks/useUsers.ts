@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
-import { listUsers, createUser } from "../api";
+import { listUsers, createUser, updateUser, deleteUser } from "../api";
 import type { UserDTO } from "../types";
 
 const ROWS_PER_PAGE = 10;
@@ -42,12 +42,24 @@ export function useUsers() {
     setAllUsers((prev) => [...prev, created]);
   }
 
+  async function editUser(id: number, user: Partial<UserDTO>) {
+    const updated = await updateUser(id, user);
+    setAllUsers((prev) => prev.map((item) => (item.id === id ? updated : item)));
+  }
+
+  async function removeUser(id: number) {
+    await deleteUser(id);
+    setAllUsers((prev) => prev.filter((item) => item.id !== id));
+  }
+
   return {
     // dados
     users: paginatedUsers,
     totalPages,
     page,
     addUser,
+    editUser,
+    removeUser,
 
     // filtros
     nomeFilter,

@@ -7,16 +7,20 @@ import {
   FormControl,
   InputLabel,
 } from "@mui/material";
-import { FormField } from "@/shared/components";
+import { DateField, FormField } from "@/shared/components";
 import styles from "./UserForm.module.scss";
 import { useEffect, useState } from "react";
-import { TechnicalResponsibleForm } from "../TechnicalResponsibleForm";
 import { Role, ROLE_LABELS } from "@/shared/auth/roles";
 import { allowedTargetsForCreator } from "@/shared/auth/roleUtils";
 import { useCurrentUser } from "@/shared/auth/useCurrentUser";
+import { useNavigate, useParams } from "react-router-dom";
+import { createUser, getUserById, updateUser } from "@/pages/Users/api";
 
 export function UserForm() {
   const { role: currentUserRole } = useCurrentUser();
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const isEditing = Boolean(id);
 
   const allowed = allowedTargetsForCreator(currentUserRole);
 
@@ -35,16 +39,51 @@ export function UserForm() {
     cpf: "",
     formacao: "",
     numeroRegistro: "",
+    dataValidadeCadastro: "",
   });
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!id) return;
+
+    let mounted = true;
+    getUserById(Number(id)).then((user) => {
+      if (!mounted || !user) return;
+      setForm({
+        nome: user.nome,
+        email: user.email,
+        cpf: user.cpf,
+        formacao: user.formacao ?? "",
+        numeroRegistro: user.numeroRegistro ?? "",
+        dataValidadeCadastro: user.dataValidadeCadastro ?? "",
+      });
+      if (user.role) setTargetRole(user.role);
+    });
+
+    return () => {
+      mounted = false;
+    };
+  }, [id]);
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
     const { id, value } = e.target;
     setForm((p) => ({ ...p, [id]: value }));
   }
 
-  function handleSubmit() {
-    if (!targetRole) return console.warn("Sem permissão para criar usuários");
-    console.log("Salvar usuário:", { ...form, role: targetRole });
+  async function handleSubmit() {
+    if (!targetRole) return;
+
+    setLoading(true);
+    try {
+      if (id) {
+        await updateUser(Number(id), { ...form, role: targetRole });
+      } else {
+        await createUser({ ...form, role: targetRole });
+      }
+      navigate(-1);
+    } finally {
+      setLoading(false);
+    }
   }
 
   const isFormValid = !!form.nome && !!form.email;
@@ -62,7 +101,7 @@ export function UserForm() {
   return (
     <Box className={styles.container}>
       <Typography variant="h4" className={styles.title}>
-        Cadastro de Usuário
+        {isEditing ? "Editar Usuário" : "Cadastro de Usuário"}
       </Typography>
 
       <Box className={styles.section}>
@@ -83,10 +122,7 @@ export function UserForm() {
         </FormControl>
       </Box>
 
-      {targetRole === "TECHNICAL_RESPONSIBLE" ? (
-        <TechnicalResponsibleForm />
-      ) : (
-        <>
+      <>
           <Box className={styles.section}>
             <FormField
               id="nome"
@@ -123,20 +159,33 @@ export function UserForm() {
               onChange={handleChange}
               labelColor="var(--grey-700)"
             />
+            <DateField
+              label="Validade do Cadastro"
+              value={form.dataValidadeCadastro}
+              onChange={(value) =>
+                setForm((previous) => ({
+                  ...previous,
+                  dataValidadeCadastro: value,
+                }))
+              }
+              labelColor="var(--grey-700)"
+            />
           </Box>
 
           <Box className={styles.actions}>
+            <Button variant="outlined" onClick={() => navigate(-1)} disabled={loading}>
+              Cancelar
+            </Button>
             <Button
               variant="contained"
-              disabled={!isFormValid}
+              disabled={!isFormValid || loading}
               onClick={handleSubmit}
               size="large"
             >
-              Salvar
+              {loading ? "Salvando..." : "Salvar"}
             </Button>
           </Box>
         </>
-      )}
     </Box>
   );
 }

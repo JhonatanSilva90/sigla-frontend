@@ -112,6 +112,7 @@ A tela de acompanhamento permite:
 - Filtrar licenças por status
 - Paginar resultados
 - Abrir os detalhes de um processo
+- Editar processo, empreendimento, tipo, validade, status e observações
 - Criar licença pelo fluxo de protocolo
 - Excluir licença
 - Alterar o status persistido no mock
@@ -234,7 +235,7 @@ Datas vencidas são calculadas a partir dos dados mockados; nenhum contador é d
 - Persistência real de usuários, licenças e pareceres no backend
 - Upload real de documentos
 - Dados de histórico e tramitações vindos da API
-- Ações dos botões de editar e menu
+- Ações restantes dos menus contextuais
 - Loading, erros e mensagens vindos da API
 - Tratamento de sessão expirada
 - Renovação de token e interceptor para respostas `401`

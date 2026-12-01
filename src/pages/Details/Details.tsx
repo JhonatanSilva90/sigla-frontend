@@ -16,7 +16,7 @@ import HistoryIcon from "@mui/icons-material/History";
 import PostAddIcon from "@mui/icons-material/PostAdd";
 import ManageHistoryIcon from "@mui/icons-material/ManageHistory";
 import { useDetails } from "./hooks/useDetails";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import styles from "./Details.module.scss";
 
 /* ================= TYPES ================= */
@@ -72,6 +72,7 @@ function Section({ title, children, defaultExpanded, icon }: SectionProps) {
 export function Details() {
   // const { id } = { id: "1" };
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   // const { license } = useDetails(id);
   const { license } = useDetails(id ?? "");
 
@@ -200,6 +201,12 @@ export function Details() {
 
         {/* DOWNLOAD ZIP */}
         <Box className={styles.downloadAll}>
+          <Button
+            variant="outlined"
+            onClick={() => navigate(`/licenses/${license.id}/edit`)}
+          >
+            Editar Licença
+          </Button>
           <Button
             variant="contained"
             startIcon={<DownloadIcon />}

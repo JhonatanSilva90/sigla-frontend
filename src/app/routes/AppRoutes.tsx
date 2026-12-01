@@ -9,6 +9,7 @@ import {
   LicenseTracker,
   StandardDocuments,
   TechnicalOpinion,
+  EditLicense,
 } from "@/pages";
 import { UserForm, TechnicalResponsibleForm } from "@/features/users";
 import { MainLayout } from "@/layouts";
@@ -38,6 +39,7 @@ export function AppRoutes() {
 
         {/* Licenças */}
         <Route path="/licenses" element={<LicenseTable />} />
+        <Route path="/licenses/:id/edit" element={<EditLicense />} />
         <Route path="/licenses/:id" element={<Details />} />
 
         {/* Rotas aninhadas - Responsável Técnico */}

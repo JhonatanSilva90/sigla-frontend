@@ -73,7 +73,7 @@ export function LicenseTable() {
           <IconButton
             size="small"
             aria-label="Editar licença"
-            onClick={() => navigate(`/licenses/${row.id}`)}
+            onClick={() => navigate(`/licenses/${row.id}/edit`)}
           >
             <EditOutlinedIcon fontSize="small" />
           </IconButton>

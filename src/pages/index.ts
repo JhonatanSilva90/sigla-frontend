@@ -1,4 +1,5 @@
 export * from "./Details";
+export * from "./EditLicense";
 export * from "./LicenseTracker";
 export * from "./Login";
 export * from "./ProtocolForm";

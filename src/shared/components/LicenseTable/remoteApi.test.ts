@@ -18,11 +18,16 @@ import {
   downloadQueuedProtocolDocument,
   downloadAssignedProtocolDocument,
   downloadProtocolDocument,
+  downloadIssuedLicense,
+  downloadIssuanceQueueProtocolDocument,
   assignProtocolToAnalyst,
   getQueuedProtocol,
   getAssignedProtocol,
+  getLicenseReadyForIssuance,
   getMyProtocol,
   getProtocolApiError,
+  issueLicense,
+  listLicensesReadyForIssuance,
   listCoordinatorQueue,
   listAssignedProtocols,
   listMyProtocols,
@@ -58,6 +63,109 @@ const protocolResponse = {
 describe("remote protocol API", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it("lists ready-to-issue licenses and maps coordinator document downloads", async () => {
+    const ready = {
+      ...protocolResponse,
+      status: "VISTORIA" as const,
+      vistorias: [
+        {
+          id: "inspection-1",
+          analystId: "analyst-1",
+          analystName: "Analista",
+          technicalOpinionId: "opinion-1",
+          inspectionDate: "2026-12-10",
+          approved: true,
+          observations: "",
+          createdAt: "2026-12-10T12:00:00.000Z",
+        },
+      ],
+    };
+    apiMock.get
+      .mockResolvedValueOnce({ data: [ready] })
+      .mockResolvedValueOnce({ data: ready });
+
+    const listed = await listLicensesReadyForIssuance();
+    const detailed = await getLicenseReadyForIssuance("license/id");
+
+    expect(apiMock.get).toHaveBeenNthCalledWith(1, "/licenses/issuance-queue");
+    expect(apiMock.get).toHaveBeenNthCalledWith(
+      2,
+      "/licenses/issuance-queue/license%2Fid",
+    );
+    expect(listed[0].documentos[0].url).toBe(
+      `/licenses/issuance-queue/${protocolResponse.id}/documents/document-1`,
+    );
+    expect(detailed.status).toBe("VISTORIA");
+  });
+
+  it("persists issuance metadata and exposes the generated license to its owner", async () => {
+    const issued = {
+      ...protocolResponse,
+      status: "LICENCIADA" as const,
+      licencaEmitida: {
+        numeroControle: "SIGLA-LIC-2026-ABCDEF012345",
+        dataEmissao: "2026-12-10",
+        validade: "2028-12-10",
+        nomeArquivo: "licenca.pdf",
+        emitidaPor: "Coordenador",
+      },
+    };
+    apiMock.post.mockResolvedValueOnce({ data: issued });
+    apiMock.get.mockResolvedValueOnce({ data: issued });
+    const input = { dataEmissao: "2026-12-10", validade: "2028-12-10" };
+
+    const emitted = await issueLicense(protocolResponse.id, input);
+    const owned = await getMyProtocol(protocolResponse.id);
+
+    expect(apiMock.post).toHaveBeenCalledWith(
+      `/licenses/issuance-queue/${protocolResponse.id}/issuance`,
+      input,
+    );
+    expect(emitted).toMatchObject({
+      status: "LICENCIADA",
+      validade: "2028-12-10",
+      titulosEmitidos: [
+        {
+          tipo: "LICENCA",
+          numeroControle: "SIGLA-LIC-2026-ABCDEF012345",
+          dataEmissao: "2026-12-10",
+        },
+      ],
+    });
+    expect(
+      emitted.andamentoProcesso[emitted.andamentoProcesso.length - 1],
+    ).toMatchObject({
+      nome: "Emissão da Licença",
+      concluido: true,
+      data: "2026-12-10",
+    });
+    expect(owned.licencaEmitida).toMatchObject({
+      numeroControle: "SIGLA-LIC-2026-ABCDEF012345",
+      nomeArquivo: "licenca.pdf",
+    });
+  });
+
+  it("downloads generated licenses and issuance-queue documents as protected blobs", async () => {
+    const pdf = new Blob(["pdf"]);
+    apiMock.get
+      .mockResolvedValueOnce({ data: pdf })
+      .mockResolvedValueOnce({ data: pdf });
+
+    await downloadIssuedLicense("license/id");
+    await downloadIssuanceQueueProtocolDocument("license/id", "document/id");
+
+    expect(apiMock.get).toHaveBeenNthCalledWith(
+      1,
+      "/licenses/mine/license%2Fid/issuance/document",
+      { responseType: "blob" },
+    );
+    expect(apiMock.get).toHaveBeenNthCalledWith(
+      2,
+      "/licenses/issuance-queue/license%2Fid/documents/document%2Fid",
+      { responseType: "blob" },
+    );
   });
 
   it("sends protocol details and files as multipart data", async () => {

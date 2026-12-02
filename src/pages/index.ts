@@ -1,6 +1,7 @@
 export * from "./Details";
 export * from "./EditLicense";
 export * from "./LicenseTracker";
+export * from "./LicenseIssuanceQueue/LicenseIssuanceQueue";
 export * from "./LicenseTracker/AnalystLicenseQueue";
 export * from "./Login";
 export * from "./LicenseTracker/ProtocolDetails";

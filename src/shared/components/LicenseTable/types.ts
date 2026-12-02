@@ -64,6 +64,14 @@ export interface IssuedTitle {
   dataEmissao: string;
 }
 
+export interface IssuedLicense {
+  numeroControle: string;
+  dataEmissao: string;
+  validade: string;
+  nomeArquivo: string;
+  emitidaPor: string;
+}
+
 export interface ProcessStep {
   nome: string;
   concluido: boolean;
@@ -139,6 +147,7 @@ export interface License {
   observacoes: string;
 
   titulosEmitidos: IssuedTitle[];
+  licencaEmitida?: IssuedLicense;
 
   andamentoProcesso: ProcessStep[];
 

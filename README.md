@@ -88,7 +88,7 @@ Cada perfil possui sua própria sidebar e um conjunto de rotas:
 | ------------------- | ------------------------------------------------------ |
 | Responsável Técnico | Rastreamento, Protocolo, Documentos Padrão             |
 | Secretário          | Licenças, Usuários, Documentos Padrão                  |
-| Coordenador         | Protocolos, Licenças, Usuários, Documentos Padrão      |
+| Coordenador         | Protocolos, Emissão de Licenças, Licenças, Usuários, Documentos Padrão |
 | Analista            | Licenças, Parecer Técnico, Usuários, Documentos Padrão |
 | Administrativo      | Usuários, Documentos Padrão                            |
 
@@ -127,10 +127,11 @@ Os detalhes de uma licença apresentam:
 - Download individual e em lote
 
 No fluxo real, o Responsável Técnico também pode enviar documentos complementares quando há pendências, e o Analista pode registrar o resultado da vistoria. Pareceres, mudanças automáticas de status e tramitações são persistidos e exibidos nos detalhes.
+Após uma vistoria aprovada, o Coordenador encontra o processo em **Emissão de Licenças**, informa as datas de emissão e validade e gera o PDF. O número de controle e a validade ficam persistidos; o Responsável Técnico pode baixar o documento no acompanhamento do protocolo. O PDF gerado pelo MVP não possui assinatura digital.
 
 ### Coordenação de processos
 
-O coordenador visualiza protocolos pendentes na fila dedicada e pode atribuir um analista ativo; a atribuição e a transição para `EM_ANDAMENTO` são persistidas pelo backend.
+O coordenador visualiza protocolos pendentes na fila dedicada e pode atribuir um analista ativo; a atribuição e a transição para `EM_ANDAMENTO` são persistidas pelo backend. Também pode emitir licenças de processos com vistoria aprovada; a emissão gera o PDF e persiste os dados e a transição para `LICENCIADA`.
 
 As telas administrativas gerais ainda permitem tramitações com mudança de status apenas no mock. A API já registra a tramitação vinculada ao parecer técnico, mas ainda não oferece transições administrativas genéricas.
 
@@ -233,8 +234,7 @@ Datas vencidas são calculadas a partir dos dados mockados; nenhum contador é d
 - Sessão baseada em cookie HTTP-only ou token seguro
 - Logout funcional
 - Integração real das telas gerais de licença e das transições administrativas de status
-- Persistência de títulos emitidos e das tramitações administrativas genéricas
-- Persistir a emissão da licença após vistoria aprovada
+- Persistência das tramitações administrativas genéricas
 - Ações restantes dos menus contextuais
 - Loading, erros e mensagens vindos da API
 - Tratamento de sessão expirada

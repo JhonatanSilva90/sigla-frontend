@@ -1,6 +1,6 @@
 import axios from "axios";
 import { api } from "@/services/api";
-import type { License, LicenseInspection } from "./types";
+import type { License, LicenseInspection, IssuedLicense } from "./types";
 
 interface ProtocolDocumentResponse {
   id: string;
@@ -30,6 +30,7 @@ interface ProtocolResponse {
   pareceresTecnicos?: License["pareceresTecnicos"];
   tramitacoes?: License["tramitacoes"];
   vistorias?: License["vistorias"];
+  licencaEmitida?: IssuedLicense | null;
 }
 
 export interface ProtocolDocumentInput {
@@ -62,15 +63,16 @@ export interface CreateTechnicalOpinionInput {
 
 function toLicense(
   protocol: ProtocolResponse,
-  scope: "mine" | "queue" | "assigned" = "mine",
+  scope: "mine" | "queue" | "assigned" | "issuance" = "mine",
 ): License {
+  const issuedLicense = protocol.licencaEmitida ?? undefined;
   return {
     id: protocol.id,
     processo: protocol.processo,
     empreendimento: protocol.empreendimento,
     tipoLicenca: protocol.tipoLicenca,
     status: protocol.status,
-    validade: "",
+    validade: issuedLicense?.validade ?? "",
     dataProtocolo: protocol.dataProtocolo,
     protocolOwnerId: protocol.protocolOwnerId,
     protocolOwnerName: protocol.protocolOwnerName,
@@ -114,12 +116,21 @@ function toLicense(
       id: document.id,
       nome: document.nome,
       tipo: document.tipo,
-      url: `/licenses/${scope}/${encodeURIComponent(protocol.id)}/documents/${encodeURIComponent(document.id)}`,
+      url: `/licenses/${scope === "issuance" ? "issuance-queue" : scope}/${encodeURIComponent(protocol.id)}/documents/${encodeURIComponent(document.id)}`,
       dataUpload: document.dataUpload,
       originalName: document.nomeArquivo,
     })),
     observacoes: protocol.descricao,
-    titulosEmitidos: [],
+    titulosEmitidos: issuedLicense
+      ? [
+          {
+            tipo: "LICENCA",
+            numeroControle: issuedLicense.numeroControle,
+            dataEmissao: issuedLicense.dataEmissao,
+          },
+        ]
+      : [],
+    licencaEmitida: issuedLicense,
     pareceresTecnicos: protocol.pareceresTecnicos ?? [],
     vistorias: protocol.vistorias ?? [],
     andamentoProcesso: [
@@ -127,7 +138,11 @@ function toLicense(
       { nome: "Análise Técnica", concluido: false },
       { nome: "Notificação de Pendências", concluido: false },
       { nome: "Realização de Vistoria", concluido: false },
-      { nome: "Emissão da Licença", concluido: false },
+      {
+        nome: "Emissão da Licença",
+        concluido: Boolean(issuedLicense),
+        data: issuedLicense?.dataEmissao,
+      },
     ],
     zipDocumentosUrl: "",
   };
@@ -201,6 +216,31 @@ export async function getQueuedProtocol(id: string): Promise<License> {
     `/licenses/queue/${encodeURIComponent(id)}`,
   );
   return toLicense(response.data, "queue");
+}
+
+export async function listLicensesReadyForIssuance(): Promise<License[]> {
+  const response = await api.get<ProtocolResponse[]>("/licenses/issuance-queue");
+  return response.data.map((protocol) => toLicense(protocol, "issuance"));
+}
+
+export async function getLicenseReadyForIssuance(
+  id: string,
+): Promise<License> {
+  const response = await api.get<ProtocolResponse>(
+    `/licenses/issuance-queue/${encodeURIComponent(id)}`,
+  );
+  return toLicense(response.data, "issuance");
+}
+
+export async function issueLicense(
+  id: string,
+  input: { dataEmissao: string; validade: string },
+): Promise<License> {
+  const response = await api.post<ProtocolResponse>(
+    `/licenses/issuance-queue/${encodeURIComponent(id)}/issuance`,
+    input,
+  );
+  return toLicense(response.data, "issuance");
 }
 
 export async function getAssignedProtocol(id: string): Promise<License> {
@@ -301,6 +341,25 @@ export async function downloadAssignedProtocolDocument(
 ): Promise<Blob> {
   const response = await api.get<Blob>(
     `/licenses/assigned/${encodeURIComponent(licenseId)}/documents/${encodeURIComponent(documentId)}`,
+    { responseType: "blob" },
+  );
+  return response.data;
+}
+
+export async function downloadIssuanceQueueProtocolDocument(
+  licenseId: string,
+  documentId: string,
+): Promise<Blob> {
+  const response = await api.get<Blob>(
+    `/licenses/issuance-queue/${encodeURIComponent(licenseId)}/documents/${encodeURIComponent(documentId)}`,
+    { responseType: "blob" },
+  );
+  return response.data;
+}
+
+export async function downloadIssuedLicense(licenseId: string): Promise<Blob> {
+  const response = await api.get<Blob>(
+    `/licenses/mine/${encodeURIComponent(licenseId)}/issuance/document`,
     { responseType: "blob" },
   );
   return response.data;

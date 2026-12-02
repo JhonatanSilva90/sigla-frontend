@@ -7,6 +7,7 @@ import {
   Users,
   ProtocolForm,
   LicenseTracker,
+  LicenseIssuanceQueue,
   AnalystLicenseQueue,
   ProtocolDetails,
   StandardDocuments,
@@ -132,6 +133,7 @@ export function AppRoutes() {
               allowedRoles={["COORDINATOR"]}
               menuItems={[
                 { label: "Protocolos", path: "protocols" },
+                { label: "Emissão de Licenças", path: "issuance" },
                 { label: "Licenças", path: "licenses" },
                 { label: "Usuários", path: "users" },
                 { label: "Documentos Padrão", path: "standard-documents" },
@@ -144,6 +146,11 @@ export function AppRoutes() {
           <Route
             path="protocols/:id"
             element={<ProtocolDetails audience="coordinator" />}
+          />
+          <Route path="issuance" element={<LicenseIssuanceQueue />} />
+          <Route
+            path="issuance/:id"
+            element={<ProtocolDetails audience="issuance" />}
           />
           <Route path="licenses" element={<LicenseTable />} />
           <Route path="users" element={<Users />} />

@@ -12,12 +12,16 @@ import {
 import { useNavigate, useParams } from "react-router-dom";
 import {
   downloadAssignedProtocolDocument,
+  downloadIssuedLicense,
+  downloadIssuanceQueueProtocolDocument,
   downloadQueuedProtocolDocument,
   downloadProtocolDocument,
   getAssignedProtocol,
+  getLicenseReadyForIssuance,
   getQueuedProtocol,
   getMyProtocol,
   getProtocolApiError,
+  issueLicense,
   recordLicenseInspection,
   submitRequiredDocuments,
 } from "@/shared/components/LicenseTable/remoteApi";
@@ -29,7 +33,18 @@ import {
 import { OPINION_CONCLUSION_LABELS } from "@/pages/TechnicalOpinion/types";
 
 interface ProtocolDetailsProps {
-  audience?: "owner" | "coordinator" | "analyst";
+  audience?: "owner" | "coordinator" | "analyst" | "issuance";
+}
+
+function saveDownload(file: Blob, fileName: string) {
+  const downloadUrl = URL.createObjectURL(file);
+  const link = window.document.createElement("a");
+  link.href = downloadUrl;
+  link.download = fileName;
+  window.document.body.append(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
 }
 
 export function ProtocolDetails({
@@ -48,6 +63,11 @@ export function ProtocolDetails({
     () => new Date().toISOString().slice(0, 10),
   );
   const [inspectionObservations, setInspectionObservations] = useState("");
+  const [issueDate, setIssueDate] = useState(
+    () => new Date().toISOString().slice(0, 10),
+  );
+  const [validityDate, setValidityDate] = useState("");
+  const [downloadingIssuedLicense, setDownloadingIssuedLicense] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -60,9 +80,11 @@ export function ProtocolDetails({
 
     (audience === "coordinator"
       ? getQueuedProtocol(id)
-      : audience === "analyst"
-        ? getAssignedProtocol(id)
-        : getMyProtocol(id)
+      : audience === "issuance"
+        ? getLicenseReadyForIssuance(id)
+        : audience === "analyst"
+          ? getAssignedProtocol(id)
+          : getMyProtocol(id)
     )
       .then((result) => {
         if (mounted) setProtocol(result);
@@ -88,17 +110,12 @@ export function ProtocolDetails({
       const file =
         audience === "coordinator"
           ? await downloadQueuedProtocolDocument(id, document.id)
-          : audience === "analyst"
-            ? await downloadAssignedProtocolDocument(id, document.id)
-            : await downloadProtocolDocument(id, document.id);
-      const downloadUrl = URL.createObjectURL(file);
-      const link = window.document.createElement("a");
-      link.href = downloadUrl;
-      link.download = document.originalName ?? document.nome;
-      window.document.body.append(link);
-      link.click();
-      link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+          : audience === "issuance"
+            ? await downloadIssuanceQueueProtocolDocument(id, document.id)
+            : audience === "analyst"
+              ? await downloadAssignedProtocolDocument(id, document.id)
+              : await downloadProtocolDocument(id, document.id);
+      saveDownload(file, document.originalName ?? document.nome);
     } catch (cause: unknown) {
       setError(getProtocolApiError(cause));
     } finally {
@@ -152,6 +169,42 @@ export function ProtocolDetails({
     }
   }
 
+  async function handleIssueLicense() {
+    if (!id || !validityDate) return;
+
+    setActionLoading(true);
+    setError("");
+    setActionSuccess("");
+    try {
+      setProtocol(
+        await issueLicense(id, {
+          dataEmissao: issueDate,
+          validade: validityDate,
+        }),
+      );
+      setActionSuccess("Licença emitida e disponibilizada ao responsável técnico.");
+    } catch (cause: unknown) {
+      setError(getProtocolApiError(cause));
+    } finally {
+      setActionLoading(false);
+    }
+  }
+
+  async function handleDownloadIssuedLicense() {
+    if (!id || !protocol?.licencaEmitida) return;
+
+    setDownloadingIssuedLicense(true);
+    setError("");
+    try {
+      const file = await downloadIssuedLicense(id);
+      saveDownload(file, protocol.licencaEmitida.nomeArquivo);
+    } catch (cause: unknown) {
+      setError(getProtocolApiError(cause));
+    } finally {
+      setDownloadingIssuedLicense(false);
+    }
+  }
+
   const latestOpinion = protocol?.pareceresTecnicos?.[0];
   const latestInspection = protocol?.vistorias?.find(
     (inspection) => inspection.technicalOpinionId === latestOpinion?.id,
@@ -160,15 +213,19 @@ export function ProtocolDetails({
   const backPath =
     audience === "coordinator"
       ? "/coordinator/protocols"
-      : audience === "analyst"
-        ? "/analyst/licenses"
-        : "/technical-responsible/tracker";
+      : audience === "issuance"
+        ? "/coordinator/issuance"
+        : audience === "analyst"
+          ? "/analyst/licenses"
+          : "/technical-responsible/tracker";
   const backLabel =
     audience === "coordinator"
       ? "Voltar à fila"
-      : audience === "analyst"
-        ? "Voltar aos protocolos"
-        : "Voltar ao acompanhamento";
+      : audience === "issuance"
+        ? "Voltar à emissão"
+        : audience === "analyst"
+          ? "Voltar aos protocolos"
+          : "Voltar ao acompanhamento";
 
   if (loading) {
     return (
@@ -330,6 +387,74 @@ export function ProtocolDetails({
                   </Button>
                 </Box>
               </>
+            )}
+          </Stack>
+        </Paper>
+      )}
+      {audience === "issuance" &&
+        protocol.status === "VISTORIA" &&
+        latestInspection?.approved && (
+          <Paper sx={{ p: 3 }}>
+            <Stack spacing={2}>
+              <Typography variant="h6">Emitir licença</Typography>
+              <Typography>
+                A vistoria foi aprovada. Informe as datas de emissão e validade
+                para gerar o documento da licença.
+              </Typography>
+              <TextField
+                label="Data de emissão"
+                type="date"
+                value={issueDate}
+                onChange={(event) => setIssueDate(event.target.value)}
+                InputLabelProps={{ shrink: true }}
+                size="small"
+              />
+              <TextField
+                label="Válida até"
+                type="date"
+                value={validityDate}
+                onChange={(event) => setValidityDate(event.target.value)}
+                InputLabelProps={{ shrink: true }}
+                size="small"
+              />
+              <Button
+                variant="contained"
+                disabled={
+                  actionLoading ||
+                  !issueDate ||
+                  !validityDate ||
+                  validityDate <= issueDate
+                }
+                onClick={() => void handleIssueLicense()}
+              >
+                {actionLoading ? "Emitindo..." : "Gerar e emitir licença"}
+              </Button>
+            </Stack>
+          </Paper>
+        )}
+      {protocol.licencaEmitida && (
+        <Paper sx={{ p: 3 }}>
+          <Stack spacing={1}>
+            <Typography variant="h6">Licença emitida</Typography>
+            <Typography>
+              <strong>Número:</strong> {protocol.licencaEmitida.numeroControle}
+            </Typography>
+            <Typography>
+              <strong>Data de emissão:</strong>{" "}
+              {protocol.licencaEmitida.dataEmissao}
+            </Typography>
+            <Typography>
+              <strong>Válida até:</strong> {protocol.licencaEmitida.validade}
+            </Typography>
+            {audience === "owner" && (
+              <Button
+                variant="contained"
+                disabled={downloadingIssuedLicense}
+                onClick={() => void handleDownloadIssuedLicense()}
+                sx={{ alignSelf: "flex-start" }}
+              >
+                {downloadingIssuedLicense ? "Baixando..." : "Baixar licença PDF"}
+              </Button>
             )}
           </Stack>
         </Paper>

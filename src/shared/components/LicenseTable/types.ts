@@ -34,6 +34,19 @@ export interface Tramitation {
   orgao: string;
   actorName?: string;
   createdAt?: string;
+  statusAnterior?: LicenseStatus | null;
+  statusNovo?: LicenseStatus | null;
+}
+
+export interface LicenseInspection {
+  id: string;
+  analystId: string;
+  analystName: string;
+  technicalOpinionId: string;
+  inspectionDate: string;
+  approved: boolean;
+  observations: string;
+  createdAt: string;
 }
 
 export interface DocumentFile {
@@ -130,6 +143,7 @@ export interface License {
   andamentoProcesso: ProcessStep[];
 
   pareceresTecnicos?: TechnicalOpinionRecord[];
+  vistorias?: LicenseInspection[];
 
   zipDocumentosUrl: string;
 }

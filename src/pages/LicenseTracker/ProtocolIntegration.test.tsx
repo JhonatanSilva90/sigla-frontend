@@ -12,12 +12,16 @@ const {
   listCoordinatorQueueMock,
   getQueuedProtocolMock,
   getAssignedProtocolMock,
+  submitRequiredDocumentsMock,
+  recordLicenseInspectionMock,
 } = vi.hoisted(() => ({
   listMyProtocolsMock: vi.fn(),
   getMyProtocolMock: vi.fn(),
   listCoordinatorQueueMock: vi.fn(),
   getQueuedProtocolMock: vi.fn(),
   getAssignedProtocolMock: vi.fn(),
+  submitRequiredDocumentsMock: vi.fn(),
+  recordLicenseInspectionMock: vi.fn(),
 }));
 
 vi.mock("@/shared/components/LicenseTable/remoteApi", () => ({
@@ -26,6 +30,8 @@ vi.mock("@/shared/components/LicenseTable/remoteApi", () => ({
   listCoordinatorQueue: listCoordinatorQueueMock,
   getQueuedProtocol: getQueuedProtocolMock,
   getAssignedProtocol: getAssignedProtocolMock,
+  submitRequiredDocuments: submitRequiredDocumentsMock,
+  recordLicenseInspection: recordLicenseInspectionMock,
   getProtocolApiError: (error: unknown) =>
     error instanceof Error ? error.message : "Request failed",
   downloadProtocolDocument: vi.fn(),
@@ -67,6 +73,7 @@ const protocol: License = {
   },
   tramitacoes: [],
   pareceresTecnicos: [],
+  vistorias: [],
   documentos: [],
   observacoes: "Descrição do protocolo",
   titulosEmitidos: [],
@@ -85,6 +92,20 @@ describe("technical responsible protocol flow", () => {
       ...protocol,
       status: "EM_ANDAMENTO",
       analystId: "analyst-1",
+    });
+    submitRequiredDocumentsMock.mockResolvedValue({
+      ...protocol,
+      status: "EM_ANDAMENTO",
+    });
+    recordLicenseInspectionMock.mockResolvedValue({
+      id: "inspection-1",
+      analystId: "analyst-1",
+      analystName: "Analista",
+      technicalOpinionId: "opinion-1",
+      inspectionDate: "2026-12-10",
+      approved: false,
+      observations: "Ajustar acesso.",
+      createdAt: "2026-12-10T12:00:00.000Z",
     });
   });
 
@@ -221,5 +242,91 @@ describe("technical responsible protocol flow", () => {
     expect(
       screen.getByText((_, element) => element?.textContent === "Registrado por: Analista"),
     ).toBeInTheDocument();
+  });
+
+  it("allows the owner to send complementary documents when pendencies are open", async () => {
+    const user = userEvent.setup();
+    getMyProtocolMock.mockResolvedValue({
+      ...protocol,
+      status: "NOTIFICACAO_PENDENCIAS",
+    });
+    render(
+      <MemoryRouter
+        initialEntries={[`/technical-responsible/licenses/${protocol.id}`]}
+      >
+        <Routes>
+          <Route
+            path="/technical-responsible/licenses/:id"
+            element={<ProtocolDetails />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    const file = new File(["complemento"], "complemento.pdf", {
+      type: "application/pdf",
+    });
+    await user.upload(
+      await screen.findByLabelText("Documentos complementares"),
+      file,
+    );
+    await user.click(screen.getByRole("button", { name: "Enviar documentos" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Documentos complementares enviados para análise.",
+    );
+    expect(submitRequiredDocumentsMock).toHaveBeenCalledWith(protocol.id, [
+      { name: "complemento.pdf", file },
+    ]);
+  });
+
+  it("allows the assigned analyst to record a failed inspection", async () => {
+    const user = userEvent.setup();
+    const inspectionProtocol = {
+      ...protocol,
+      status: "VISTORIA" as const,
+      analystId: "analyst-1",
+      pareceresTecnicos: [
+        {
+          id: "opinion-1",
+          requesterName: "Requerente",
+          opinionDate: "2026-12-09",
+          conclusion: "FAVORABLE" as const,
+          justification: "Atende aos requisitos.",
+          observations: "",
+        },
+      ],
+    };
+    getAssignedProtocolMock
+      .mockResolvedValueOnce(inspectionProtocol)
+      .mockResolvedValueOnce({
+        ...inspectionProtocol,
+        status: "NOTIFICACAO_PENDENCIAS",
+      });
+    render(
+      <MemoryRouter initialEntries={[`/analyst/licenses/${protocol.id}`]}>
+        <Routes>
+          <Route
+            path="/analyst/licenses/:id"
+            element={<ProtocolDetails audience="analyst" />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Reprovar e solicitar complementos",
+      }),
+    );
+
+    expect(recordLicenseInspectionMock).toHaveBeenCalledWith(protocol.id, {
+      inspectionDate: expect.any(String),
+      approved: false,
+      observations: "",
+    });
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Vistoria reprovada. O processo retornou para pendências.",
+    );
   });
 });

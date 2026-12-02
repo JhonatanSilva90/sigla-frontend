@@ -20,6 +20,7 @@ export function TechnicalOpinion() {
     form,
     licenses,
     submitted,
+    submittedProcess,
     loading,
     loadingLicenses,
     error,
@@ -28,8 +29,6 @@ export function TechnicalOpinion() {
     handleSubmit,
     handleReset,
   } = useTechnicalOpinion();
-
-  const selectedLicense = licenses.find((license) => license.id === form.processNumber);
 
   if (submitted) {
     return (
@@ -40,7 +39,7 @@ export function TechnicalOpinion() {
             Parecer registrado com sucesso!
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Processo: <strong>{selectedLicense?.processo ?? form.processNumber}</strong>
+            Processo: <strong>{submittedProcess}</strong>
           </Typography>
           <Typography variant="body2" color="text.secondary">
             Conclusão:{" "}

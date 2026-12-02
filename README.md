@@ -126,6 +126,8 @@ Os detalhes de uma licença apresentam:
 - Andamento do processo
 - Download individual e em lote
 
+No fluxo real, o Responsável Técnico também pode enviar documentos complementares quando há pendências, e o Analista pode registrar o resultado da vistoria. Pareceres, mudanças automáticas de status e tramitações são persistidos e exibidos nos detalhes.
+
 ### Coordenação de processos
 
 O coordenador visualiza protocolos pendentes na fila dedicada e pode atribuir um analista ativo; a atribuição e a transição para `EM_ANDAMENTO` são persistidas pelo backend.
@@ -162,7 +164,7 @@ O analista pode selecionar um protocolo em andamento que esteja atribuído à su
 - Justificativa
 - Observações
 
-O parecer e a tramitação correspondente são persistidos pelo backend em uma única transação. A API identifica o analista pela sessão autenticada e mantém o status atual do protocolo. O histórico de pareceres e tramitações aparece nos detalhes do processo.
+O parecer, a tramitação e a transição de status são persistidos pelo backend em uma única transação. Conclusão favorável leva à vistoria; conclusão condicionada ou desfavorável gera pendências. Após receber documentos complementares, o protocolo volta para análise. A aprovação da vistoria aguarda a emissão persistida da licença.
 
 ### Gestão de usuários
 
@@ -220,7 +222,8 @@ Datas vencidas são calculadas a partir dos dados mockados; nenhum contador é d
 - Fluxo real de criação, listagem e consulta de protocolos para o Responsável Técnico
 - Upload e download protegido de anexos do protocolo
 - Operações gerais de edição, exclusão e transição de status ainda mockadas
-- Registro persistido de parecer técnico e tramitação correspondente
+- Registro persistido de parecer, resultado da vistoria e tramitações de status
+- Envio de documentos complementares pelo Responsável Técnico
 - Atribuição persistida de protocolos ao analista
 - Notificações derivadas dos mocks
 - Build de produção e lint
@@ -231,7 +234,7 @@ Datas vencidas são calculadas a partir dos dados mockados; nenhum contador é d
 - Logout funcional
 - Integração real das telas gerais de licença e das transições administrativas de status
 - Persistência de títulos emitidos e das tramitações administrativas genéricas
-- Aplicar regra de negócio para avançar o status após um parecer, caso definida
+- Persistir a emissão da licença após vistoria aprovada
 - Ações restantes dos menus contextuais
 - Loading, erros e mensagens vindos da API
 - Tratamento de sessão expirada

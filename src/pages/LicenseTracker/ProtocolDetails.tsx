@@ -6,6 +6,7 @@ import {
   CircularProgress,
   Paper,
   Stack,
+  TextField,
   Typography,
 } from "@mui/material";
 import { useNavigate, useParams } from "react-router-dom";
@@ -17,6 +18,8 @@ import {
   getQueuedProtocol,
   getMyProtocol,
   getProtocolApiError,
+  recordLicenseInspection,
+  submitRequiredDocuments,
 } from "@/shared/components/LicenseTable/remoteApi";
 import {
   LICENSE_STATUS_LABEL,
@@ -38,6 +41,13 @@ export function ProtocolDetails({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [downloadingDocumentId, setDownloadingDocumentId] = useState("");
+  const [actionSuccess, setActionSuccess] = useState("");
+  const [actionLoading, setActionLoading] = useState(false);
+  const [requiredFiles, setRequiredFiles] = useState<File[]>([]);
+  const [inspectionDate, setInspectionDate] = useState(
+    () => new Date().toISOString().slice(0, 10),
+  );
+  const [inspectionObservations, setInspectionObservations] = useState("");
 
   useEffect(() => {
     let mounted = true;
@@ -96,6 +106,57 @@ export function ProtocolDetails({
     }
   }
 
+  async function handleSubmitRequiredDocuments() {
+    if (!id || requiredFiles.length === 0) return;
+
+    setActionLoading(true);
+    setError("");
+    setActionSuccess("");
+    try {
+      const updated = await submitRequiredDocuments(
+        id,
+        requiredFiles.map((file) => ({ name: file.name, file })),
+      );
+      setProtocol(updated);
+      setRequiredFiles([]);
+      setActionSuccess("Documentos complementares enviados para análise.");
+    } catch (cause: unknown) {
+      setError(getProtocolApiError(cause));
+    } finally {
+      setActionLoading(false);
+    }
+  }
+
+  async function handleSubmitInspection(approved: boolean) {
+    if (!id) return;
+
+    setActionLoading(true);
+    setError("");
+    setActionSuccess("");
+    try {
+      await recordLicenseInspection(id, {
+        inspectionDate,
+        approved,
+        observations: inspectionObservations,
+      });
+      setProtocol(await getAssignedProtocol(id));
+      setActionSuccess(
+        approved
+          ? "Vistoria aprovada. O processo está aguardando a emissão da licença."
+          : "Vistoria reprovada. O processo retornou para pendências.",
+      );
+    } catch (cause: unknown) {
+      setError(getProtocolApiError(cause));
+    } finally {
+      setActionLoading(false);
+    }
+  }
+
+  const latestOpinion = protocol?.pareceresTecnicos?.[0];
+  const latestInspection = protocol?.vistorias?.find(
+    (inspection) => inspection.technicalOpinionId === latestOpinion?.id,
+  );
+
   const backPath =
     audience === "coordinator"
       ? "/coordinator/protocols"
@@ -121,6 +182,7 @@ export function ProtocolDetails({
     return (
       <Stack spacing={2}>
         {error && <Alert severity="error">{error}</Alert>}
+        {actionSuccess && <Alert severity="success">{actionSuccess}</Alert>}
         <Button
           variant="outlined"
           onClick={() => navigate(backPath)}
@@ -134,6 +196,7 @@ export function ProtocolDetails({
   return (
     <Stack spacing={2}>
       {error && <Alert severity="error">{error}</Alert>}
+      {actionSuccess && <Alert severity="success">{actionSuccess}</Alert>}
       <Button
         sx={{ alignSelf: "flex-start" }}
         onClick={() => navigate(backPath)}
@@ -193,6 +256,84 @@ export function ProtocolDetails({
           </Stack>
         )}
       </Paper>
+      {audience === "owner" &&
+        protocol.status === "NOTIFICACAO_PENDENCIAS" && (
+          <Paper sx={{ p: 3 }}>
+            <Stack spacing={2}>
+              <Typography variant="h6">
+                Enviar documentos complementares
+              </Typography>
+              <Typography>
+                Selecione os documentos solicitados para retomar a análise.
+              </Typography>
+              <input
+                aria-label="Documentos complementares"
+                type="file"
+                multiple
+                onChange={(event) =>
+                  setRequiredFiles(Array.from(event.target.files ?? []))
+                }
+              />
+              <Button
+                variant="contained"
+                disabled={actionLoading || requiredFiles.length === 0}
+                onClick={() => void handleSubmitRequiredDocuments()}
+              >
+                {actionLoading ? "Enviando..." : "Enviar documentos"}
+              </Button>
+            </Stack>
+          </Paper>
+        )}
+      {audience === "analyst" && protocol.status === "VISTORIA" && (
+        <Paper sx={{ p: 3 }}>
+          <Stack spacing={2}>
+            <Typography variant="h6">Resultado da vistoria</Typography>
+            {latestInspection?.approved ? (
+              <Typography>
+                Vistoria aprovada. O processo está aguardando a emissão da
+                licença.
+              </Typography>
+            ) : (
+              <>
+                <TextField
+                  label="Data da vistoria"
+                  type="date"
+                  value={inspectionDate}
+                  onChange={(event) => setInspectionDate(event.target.value)}
+                  InputLabelProps={{ shrink: true }}
+                  size="small"
+                />
+                <TextField
+                  label="Observações da vistoria"
+                  value={inspectionObservations}
+                  onChange={(event) =>
+                    setInspectionObservations(event.target.value)
+                  }
+                  multiline
+                  minRows={3}
+                />
+                <Box display="flex" gap={1} flexWrap="wrap">
+                  <Button
+                    variant="contained"
+                    disabled={actionLoading || !inspectionDate}
+                    onClick={() => void handleSubmitInspection(true)}
+                  >
+                    {actionLoading ? "Salvando..." : "Aprovar vistoria"}
+                  </Button>
+                  <Button
+                    variant="outlined"
+                    color="error"
+                    disabled={actionLoading || !inspectionDate}
+                    onClick={() => void handleSubmitInspection(false)}
+                  >
+                    Reprovar e solicitar complementos
+                  </Button>
+                </Box>
+              </>
+            )}
+          </Stack>
+        </Paper>
+      )}
       {protocol.tramitacoes.length > 0 && (
         <Paper sx={{ p: 3 }}>
           <Typography variant="h6" gutterBottom>
@@ -206,6 +347,15 @@ export function ProtocolDetails({
                 <Typography>
                   <strong>{tramitation.data}</strong> — {tramitation.orgao}
                 </Typography>
+                {tramitation.statusAnterior &&
+                  tramitation.statusNovo &&
+                  tramitation.statusAnterior !== tramitation.statusNovo && (
+                    <Typography variant="body2" color="text.secondary">
+                      Status:{" "}
+                      {LICENSE_STATUS_LABEL[tramitation.statusAnterior]} →{" "}
+                      {LICENSE_STATUS_LABEL[tramitation.statusNovo]}
+                    </Typography>
+                  )}
                 <Typography>{tramitation.descricao}</Typography>
                 {tramitation.actorName && (
                   <Typography variant="body2" color="text.secondary">
@@ -245,6 +395,29 @@ export function ProtocolDetails({
             </Stack>
           </Paper>
         )}
+      {protocol.vistorias && protocol.vistorias.length > 0 && (
+        <Paper sx={{ p: 3 }}>
+          <Typography variant="h6" gutterBottom>
+            Histórico de vistorias
+          </Typography>
+          <Stack spacing={2}>
+            {protocol.vistorias.map((inspection) => (
+              <Box key={inspection.id}>
+                <Typography>
+                  <strong>{inspection.inspectionDate}</strong> —{" "}
+                  {inspection.approved ? "Aprovada" : "Reprovada"}
+                </Typography>
+                {inspection.observations && (
+                  <Typography>{inspection.observations}</Typography>
+                )}
+                <Typography variant="body2" color="text.secondary">
+                  Registrada por: {inspection.analystName}
+                </Typography>
+              </Box>
+            ))}
+          </Stack>
+        </Paper>
+      )}
     </Stack>
   );
 }

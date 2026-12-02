@@ -1,6 +1,6 @@
 import axios from "axios";
 import { api } from "@/services/api";
-import type { License } from "./types";
+import type { License, LicenseInspection } from "./types";
 
 interface ProtocolDocumentResponse {
   id: string;
@@ -29,6 +29,7 @@ interface ProtocolResponse {
   documentos: ProtocolDocumentResponse[];
   pareceresTecnicos?: License["pareceresTecnicos"];
   tramitacoes?: License["tramitacoes"];
+  vistorias?: License["vistorias"];
 }
 
 export interface ProtocolDocumentInput {
@@ -44,6 +45,11 @@ export interface CreateProtocolInput {
   protocolDate: string;
   description: string;
   documents: ProtocolDocumentInput[];
+}
+
+export interface RequiredDocumentInput {
+  name: string;
+  file: File;
 }
 
 export interface CreateTechnicalOpinionInput {
@@ -115,6 +121,7 @@ function toLicense(
     observacoes: protocol.descricao,
     titulosEmitidos: [],
     pareceresTecnicos: protocol.pareceresTecnicos ?? [],
+    vistorias: protocol.vistorias ?? [],
     andamentoProcesso: [
       { nome: "Protocolo", concluido: true, data: protocol.dataProtocolo },
       { nome: "Análise Técnica", concluido: false },
@@ -211,6 +218,45 @@ export async function createTechnicalOpinion(
     NonNullable<License["pareceresTecnicos"]>[number]
   >(
     `/licenses/assigned/${encodeURIComponent(licenseId)}/opinions`,
+    input,
+  );
+  return response.data;
+}
+
+export async function submitRequiredDocuments(
+  licenseId: string,
+  documents: RequiredDocumentInput[],
+): Promise<License> {
+  const formData = new FormData();
+  formData.append(
+    "metadata",
+    JSON.stringify({
+      documents: documents.map(({ name }) => ({
+        categoryId: "COMPLEMENTACAO",
+        name,
+      })),
+    }),
+  );
+  documents.forEach(({ file }) => formData.append("documents", file));
+
+  const response = await api.post<ProtocolResponse>(
+    `/licenses/mine/${encodeURIComponent(licenseId)}/required-documents`,
+    formData,
+    { headers: { "Content-Type": "multipart/form-data" } },
+  );
+  return toLicense(response.data);
+}
+
+export async function recordLicenseInspection(
+  licenseId: string,
+  input: {
+    inspectionDate: string;
+    approved: boolean;
+    observations: string;
+  },
+): Promise<LicenseInspection> {
+  const response = await api.post<LicenseInspection>(
+    `/licenses/assigned/${encodeURIComponent(licenseId)}/inspections`,
     input,
   );
   return response.data;

@@ -19,6 +19,7 @@ const initialValues: TechnicalOpinionForm = {
 export function useTechnicalOpinion() {
   const [form, setForm] = useState<TechnicalOpinionForm>(initialValues);
   const [submitted, setSubmitted] = useState(false);
+  const [submittedProcess, setSubmittedProcess] = useState("");
   const [loading, setLoading] = useState(false);
   const [loadingLicenses, setLoadingLicenses] = useState(true);
   const [error, setError] = useState("");
@@ -81,6 +82,10 @@ export function useTechnicalOpinion() {
         justification: form.justification,
         observations: form.observations,
       });
+      setSubmittedProcess(license.processo);
+      setLicenses((current) =>
+        current.filter((item) => item.id !== license.id),
+      );
       setSubmitted(true);
     } catch (submitError) {
       setError(getProtocolApiError(submitError));
@@ -93,6 +98,7 @@ export function useTechnicalOpinion() {
     setForm(initialValues);
     setError("");
     setSubmitted(false);
+    setSubmittedProcess("");
   }
 
   const isValid =
@@ -105,6 +111,7 @@ export function useTechnicalOpinion() {
     form,
     licenses,
     submitted,
+    submittedProcess,
     loading,
     loadingLicenses,
     error,

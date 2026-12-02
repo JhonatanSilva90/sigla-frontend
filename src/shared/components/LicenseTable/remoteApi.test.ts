@@ -13,6 +13,8 @@ vi.mock("@/services/api", () => ({ api: apiMock }));
 import {
   createTechnicalOpinion,
   createProtocol,
+  recordLicenseInspection,
+  submitRequiredDocuments,
   downloadQueuedProtocolDocument,
   downloadAssignedProtocolDocument,
   downloadProtocolDocument,
@@ -244,6 +246,58 @@ describe("remote protocol API", () => {
       analystName: "Analista",
       conclusion: "FAVORABLE",
     });
+  });
+
+  it("submits complementary documents and inspection outcomes to protected routes", async () => {
+    const file = new File(["complemento"], "complemento.pdf", {
+      type: "application/pdf",
+    });
+    apiMock.post
+      .mockResolvedValueOnce({ data: protocolResponse })
+      .mockResolvedValueOnce({
+        data: {
+          id: "inspection-1",
+          analystId: "analyst-1",
+          analystName: "Analista",
+          technicalOpinionId: "opinion-1",
+          inspectionDate: "2026-12-10",
+          approved: false,
+          observations: "Ajustar acesso.",
+          createdAt: "2026-12-10T12:00:00.000Z",
+        },
+      });
+
+    await submitRequiredDocuments(protocolResponse.id, [
+      { name: "complemento.pdf", file },
+    ]);
+    await recordLicenseInspection(protocolResponse.id, {
+      inspectionDate: "2026-12-10",
+      approved: false,
+      observations: "Ajustar acesso.",
+    });
+
+    expect(apiMock.post).toHaveBeenNthCalledWith(
+      1,
+      `/licenses/mine/${protocolResponse.id}/required-documents`,
+      expect.any(FormData),
+      { headers: { "Content-Type": "multipart/form-data" } },
+    );
+    const formData = apiMock.post.mock.calls[0][1] as FormData;
+    expect(JSON.parse(formData.get("metadata") as string)).toEqual({
+      documents: [
+        { categoryId: "COMPLEMENTACAO", name: "complemento.pdf" },
+      ],
+    });
+    expect(formData.getAll("documents")).toEqual([file]);
+    expect(apiMock.post).toHaveBeenNthCalledWith(
+      2,
+      `/licenses/assigned/${protocolResponse.id}/inspections`,
+      {
+        inspectionDate: "2026-12-10",
+        approved: false,
+        observations: "Ajustar acesso.",
+      },
+    );
   });
 
   it("downloads a document as a blob using the protected endpoint", async () => {

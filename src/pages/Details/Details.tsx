@@ -8,10 +8,6 @@ import {
   Typography,
   Button,
   TextField,
-  FormControl,
-  InputLabel,
-  MenuItem,
-  Select,
   CircularProgress,
 } from "@mui/material";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
@@ -26,12 +22,12 @@ import { useNavigate, useParams } from "react-router-dom";
 import styles from "./Details.module.scss";
 import { useAuth } from "@/shared/auth/auth-context";
 import {
-  LICENSE_STATUS_LABEL,
-  STATUS_FILTERS,
-  type LicenseStatus,
-} from "@/shared/components/LicenseTable/types";
-import { registerTramitation } from "@/shared/components/LicenseTable/api";
+  downloadVisibleProtocolDocument,
+  getProtocolApiError,
+  registerAdministrativeTramitation,
+} from "@/shared/components/LicenseTable/remoteApi";
 import { LicenseStepper } from "@/shared/components/LicenseStepper";
+import type { DocumentFile } from "@/shared/components/LicenseTable/types";
 import {
   canEditAdministrativeData,
   canEditOriginalProtocol,
@@ -93,14 +89,26 @@ export function Details() {
   const navigate = useNavigate();
   const { user } = useAuth();
   // const { license } = useDetails(id);
-  const { license, reload } = useDetails(id ?? "");
-  const [status, setStatus] = useState<LicenseStatus>("EM_ANDAMENTO");
+  const { license, reload, error } = useDetails(id ?? "");
   const [data, setData] = useState("");
   const [orgao, setOrgao] = useState("");
   const [descricao, setDescricao] = useState("");
   const [savingTramitation, setSavingTramitation] = useState(false);
   const [tramitationError, setTramitationError] = useState("");
   const [tramitationSuccess, setTramitationSuccess] = useState("");
+  const [downloadingDocumentId, setDownloadingDocumentId] = useState("");
+  const [downloadError, setDownloadError] = useState("");
+
+  function saveDownload(file: Blob, fileName: string) {
+    const downloadUrl = URL.createObjectURL(file);
+    const link = window.document.createElement("a");
+    link.href = downloadUrl;
+    link.download = fileName;
+    window.document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+  }
 
   async function handleRegisterTramitation() {
     if (!license || !data.trim() || !orgao.trim() || !descricao.trim()) return;
@@ -110,13 +118,11 @@ export function Details() {
     setTramitationSuccess("");
 
     try {
-      await registerTramitation(
-        license.id,
-        status,
+      await registerAdministrativeTramitation(license.id, {
+        data,
         descricao,
         orgao,
-        data,
-      );
+      });
       await reload();
       setDescricao("");
       setOrgao("");
@@ -124,22 +130,49 @@ export function Details() {
       setTramitationSuccess("Tramitação registrada com sucesso.");
     } catch (error) {
       setTramitationError(
-        error instanceof Error
-          ? error.message
-          : "Não foi possível registrar a tramitação.",
+        getProtocolApiError(error),
       );
     } finally {
       setSavingTramitation(false);
     }
   }
 
+  async function handleDownloadDocument(
+    document: DocumentFile,
+  ) {
+    if (!license) return;
+
+    setDownloadingDocumentId(document.id);
+    setDownloadError("");
+    try {
+      const file = await downloadVisibleProtocolDocument(
+        license.id,
+        document.id,
+      );
+      saveDownload(file, document.originalName ?? document.nome);
+    } catch (downloadCause: unknown) {
+      setDownloadError(getProtocolApiError(downloadCause));
+    } finally {
+      setDownloadingDocumentId("");
+    }
+  }
+
   if (!license) {
-    return <Typography>Licença não encontrada</Typography>;
+    return (
+      <Alert severity="error">
+        {error || "Licença não encontrada."}
+      </Alert>
+    );
   }
 
   return (
     <Box className={styles.page}>
       <Box className={styles.container}>
+        {license.archivedAt && (
+          <Alert severity="warning">
+            Processo arquivado em {license.archivedAt.slice(0, 10)}.
+          </Alert>
+        )}
         <Typography variant="h5" className={styles.pageTitle}>
           Processo {license.processo}
         </Typography>
@@ -194,33 +227,18 @@ export function Details() {
               </Box>
             ))}
 
-            {canEditAdministrativeData(user) && (
+            {canEditAdministrativeData(user) && !license.archivedAt && (
               <Box className={styles.tramitationForm}>
                 {tramitationError && <Alert severity="error">{tramitationError}</Alert>}
                 {tramitationSuccess && <Alert severity="success">{tramitationSuccess}</Alert>}
 
-                <FormControl size="small" fullWidth>
-                  <InputLabel id="tramitation-status-label">Novo status</InputLabel>
-                  <Select
-                    labelId="tramitation-status-label"
-                    label="Novo status"
-                    value={status}
-                    onChange={(event) => setStatus(event.target.value as LicenseStatus)}
-                  >
-                    {STATUS_FILTERS.filter((item) => item !== "TODOS").map((item) => (
-                      <MenuItem key={item} value={item}>
-                        {LICENSE_STATUS_LABEL[item]}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-
                 <TextField
                   size="small"
                   label="Data"
+                  type="date"
                   value={data}
                   onChange={(event) => setData(event.target.value)}
-                  placeholder="DD/MM/AAAA"
+                  slotProps={{ inputLabel: { shrink: true } }}
                 />
                 <TextField
                   size="small"
@@ -282,15 +300,17 @@ export function Details() {
           defaultExpanded
         >
           <Box className={styles.documents}>
+            {downloadError && <Alert severity="error">{downloadError}</Alert>}
             {license.documentos.map((doc) => (
               <Box key={doc.id} className={styles.document}>
                 <Typography>{doc.nome}</Typography>
                 <Button
                   size="small"
                   startIcon={<DownloadIcon />}
-                  href={doc.url}
+                  onClick={() => void handleDownloadDocument(doc)}
+                  disabled={downloadingDocumentId === doc.id}
                 >
-                  Download
+                  {downloadingDocumentId === doc.id ? "Baixando..." : "Download"}
                 </Button>
               </Box>
             ))}
@@ -306,10 +326,11 @@ export function Details() {
           <LicenseStepper status={license.status} />
         </Section>
 
-        {/* DOWNLOAD ZIP */}
         <Box className={styles.downloadAll}>
-          {(canEditAdministrativeData(user) ||
-            canEditOriginalProtocol(user, license.protocolOwnerId)) && (
+          {!license.archivedAt &&
+            (canEditAdministrativeData(user) ||
+              (license.status === "PROTOCOLADO" &&
+                canEditOriginalProtocol(user, license.protocolOwnerId))) && (
           <Button
             variant="outlined"
             onClick={() => navigate(
@@ -321,13 +342,6 @@ export function Details() {
             Editar Licença
           </Button>
           )}
-          <Button
-            variant="contained"
-            startIcon={<DownloadIcon />}
-            href={license.zipDocumentosUrl}
-          >
-            Baixar todos os documentos (ZIP)
-          </Button>
         </Box>
       </Box>
     </Box>

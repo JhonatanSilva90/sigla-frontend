@@ -1,6 +1,7 @@
-import { Box, Button, IconButton, Typography } from "@mui/material";
+import { Alert, Box, Button, IconButton, Typography } from "@mui/material";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
-import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
+import ArchiveOutlinedIcon from "@mui/icons-material/ArchiveOutlined";
+import UnarchiveOutlinedIcon from "@mui/icons-material/UnarchiveOutlined";
 import { useNavigate } from "react-router-dom";
 import { DataTable, type Column } from "../DataTable/";
 import { TablePagination } from "../TablePagination/";
@@ -26,11 +27,16 @@ export function LicenseTable() {
   const {
     data,
     setStatus,
+    archivedView,
+    setArchivedView,
     page,
     setPage,
     totalPages,
     status,
-    removeLicense,
+    updateArchivedState,
+    updatingArchiveId,
+    error,
+    loading,
   } = useLicenseTable();
 
   const columns: Column<(typeof data)[number]>[] = [
@@ -76,36 +82,45 @@ export function LicenseTable() {
       align: "center",
       render: (row) => {
         const canEdit =
+          !archivedView &&
+          (canEditAdministrativeData(user) ||
+            (row.status === "PROTOCOLADO" &&
+              canEditOriginalProtocol(user, row.protocolOwnerId)));
+        const canArchive =
           canEditAdministrativeData(user) ||
           canEditOriginalProtocol(user, row.protocolOwnerId);
 
         return (
           <>
-          {canEdit && (
-          <IconButton
-            size="small"
-            aria-label="Editar licença"
-            onClick={() =>
-              navigate(
-                canEditAdministrativeData(user)
-                  ? `/coordinator/licenses/${row.id}/edit`
-                  : `/technical-responsible/licenses/${row.id}/edit`,
-              )
-            }
-          >
-            <EditOutlinedIcon fontSize="small" />
-          </IconButton>
-          )}
-          {canEdit && (
-          <IconButton
-            size="small"
-            aria-label="Excluir licença"
-            color="error"
-            onClick={() => void removeLicense(row.id)}
-          >
-            <DeleteOutlineIcon fontSize="small" />
-          </IconButton>
-          )}
+            {canEdit && (
+              <IconButton
+                size="small"
+                aria-label="Editar licença"
+                onClick={() =>
+                  navigate(
+                    canEditAdministrativeData(user)
+                      ? `/coordinator/licenses/${row.id}/edit`
+                      : `/technical-responsible/licenses/${row.id}/edit`,
+                  )
+                }
+              >
+                <EditOutlinedIcon fontSize="small" />
+              </IconButton>
+            )}
+            {canArchive && (
+              <IconButton
+                size="small"
+                aria-label={archivedView ? "Restaurar licença" : "Arquivar licença"}
+                onClick={() => void updateArchivedState(row.id)}
+                disabled={updatingArchiveId === row.id}
+              >
+                {archivedView ? (
+                  <UnarchiveOutlinedIcon fontSize="small" />
+                ) : (
+                  <ArchiveOutlinedIcon fontSize="small" />
+                )}
+              </IconButton>
+            )}
           </>
         );
       },
@@ -116,10 +131,24 @@ export function LicenseTable() {
     <Box className={styles.container}>
       <Box display="flex" justifyContent="space-between" alignItems="center">
         <Typography variant="h6">Acompanhamento de Licenças</Typography>
-        <Button variant="contained" onClick={() => navigate("/technical-responsible/protocol")}>
-          Nova Licença
-        </Button>
+        <Box display="flex" gap={1}>
+          <Button
+            variant="outlined"
+            onClick={() => setArchivedView(!archivedView)}
+          >
+            {archivedView ? "Ver licenças ativas" : "Ver arquivadas"}
+          </Button>
+          {user?.role === "TECHNICAL_RESPONSIBLE" && (
+            <Button
+              variant="contained"
+              onClick={() => navigate("/technical-responsible/protocol")}
+            >
+              Nova Licença
+            </Button>
+          )}
+        </Box>
       </Box>
+      {error && <Alert severity="error">{error}</Alert>}
       <Box className={styles.table}>
         {/* Filtros */}
         <Box className={styles.filters}>
@@ -140,7 +169,11 @@ export function LicenseTable() {
         </Box>
 
         {/* Tabela */}
-        <DataTable columns={columns} data={data} rowKey={(row) => row.id} />
+        {loading ? (
+          <Typography role="status">Carregando licenças...</Typography>
+        ) : (
+          <DataTable columns={columns} data={data} rowKey={(row) => row.id} />
+        )}
 
         {/* Paginação */}
         {totalPages > 1 && (

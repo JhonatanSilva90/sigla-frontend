@@ -21,6 +21,9 @@ import {
   downloadIssuedLicense,
   downloadIssuanceQueueProtocolDocument,
   assignProtocolToAnalyst,
+  archiveLicense,
+  downloadVisibleProtocolDocument,
+  getVisibleLicense,
   getQueuedProtocol,
   getAssignedProtocol,
   getLicenseReadyForIssuance,
@@ -30,7 +33,11 @@ import {
   listLicensesReadyForIssuance,
   listCoordinatorQueue,
   listAssignedProtocols,
+  listVisibleLicenses,
   listMyProtocols,
+  registerAdministrativeTramitation,
+  restoreLicense,
+  updateVisibleLicense,
 } from "./remoteApi";
 
 const protocolResponse = {
@@ -232,6 +239,82 @@ describe("remote protocol API", () => {
     );
     expect(listed).toHaveLength(1);
     expect(retrieved.id).toBe(protocolResponse.id);
+  });
+
+  it("uses the persisted general license API for administrative workflows", async () => {
+    apiMock.get
+      .mockResolvedValueOnce({ data: [protocolResponse] })
+      .mockResolvedValueOnce({ data: protocolResponse });
+    apiMock.patch.mockResolvedValueOnce({ data: protocolResponse });
+    apiMock.post
+      .mockResolvedValueOnce({ data: protocolResponse })
+      .mockResolvedValueOnce({ data: protocolResponse })
+      .mockResolvedValueOnce({ data: protocolResponse });
+    apiMock.get.mockResolvedValueOnce({ data: new Blob(["document"]) });
+
+    const listed = await listVisibleLicenses(true);
+    const detailed = await getVisibleLicense("license/id");
+    const updated = await updateVisibleLicense(protocolResponse.id, {
+      empreendimento: "Empreendimento atualizado",
+      descricao: "Dados revisados",
+    });
+    const tramitation = await registerAdministrativeTramitation(
+      protocolResponse.id,
+      {
+        data: "2026-12-10",
+        orgao: "Coordenação",
+        descricao: "Documentação conferida.",
+      },
+    );
+    await archiveLicense(protocolResponse.id);
+    await restoreLicense(protocolResponse.id);
+    const document = await downloadVisibleProtocolDocument(
+      "license/id",
+      "document/id",
+    );
+
+    expect(apiMock.get).toHaveBeenNthCalledWith(1, "/licenses", {
+      params: { archived: true },
+    });
+    expect(apiMock.get).toHaveBeenNthCalledWith(
+      2,
+      "/licenses/license%2Fid",
+    );
+    expect(apiMock.patch).toHaveBeenCalledWith(
+      `/licenses/${protocolResponse.id}`,
+      {
+        empreendimento: "Empreendimento atualizado",
+        descricao: "Dados revisados",
+      },
+    );
+    expect(apiMock.post).toHaveBeenNthCalledWith(
+      1,
+      `/licenses/${protocolResponse.id}/tramitations`,
+      {
+        data: "2026-12-10",
+        orgao: "Coordenação",
+        descricao: "Documentação conferida.",
+      },
+    );
+    expect(apiMock.post).toHaveBeenNthCalledWith(
+      2,
+      `/licenses/${protocolResponse.id}/archive`,
+    );
+    expect(apiMock.post).toHaveBeenNthCalledWith(
+      3,
+      `/licenses/${protocolResponse.id}/restore`,
+    );
+    expect(apiMock.get).toHaveBeenLastCalledWith(
+      "/licenses/license%2Fid/documents/document%2Fid",
+      { responseType: "blob" },
+    );
+    expect(listed[0].documentos[0].url).toBe(
+      `/licenses/${protocolResponse.id}/documents/document-1`,
+    );
+    expect(detailed.id).toBe(protocolResponse.id);
+    expect(updated.id).toBe(protocolResponse.id);
+    expect(tramitation.id).toBe(protocolResponse.id);
+    expect(document).toBeInstanceOf(Blob);
   });
 
   it("lists and retrieves protocols in the coordinator triage queue", async () => {

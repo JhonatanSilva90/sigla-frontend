@@ -1,22 +1,45 @@
 import { useEffect, useState } from "react";
-import { getLicenseById } from "@/shared/components/LicenseTable/api";
+import {
+  getProtocolApiError,
+  getVisibleLicense,
+} from "@/shared/components/LicenseTable/remoteApi";
 import type { License } from "@/shared/components/LicenseTable/types";
 
 export function useDetails(id: string) {
   const [license, setLicense] = useState<License>();
+  const [error, setError] = useState("");
 
   async function reload() {
-    const item = await getLicenseById(id);
-    setLicense(item);
+    try {
+      const item = await getVisibleLicense(id);
+      setLicense(item);
+      setError("");
+    } catch (requestError) {
+      setLicense(undefined);
+      setError(getProtocolApiError(requestError));
+      throw requestError;
+    }
   }
 
   useEffect(() => {
     let mounted = true;
-    getLicenseById(id).then((item) => mounted && setLicense(item));
+    getVisibleLicense(id)
+      .then((item) => {
+        if (mounted) {
+          setLicense(item);
+          setError("");
+        }
+      })
+      .catch((requestError: unknown) => {
+        if (mounted) {
+          setLicense(undefined);
+          setError(getProtocolApiError(requestError));
+        }
+      });
     return () => {
       mounted = false;
     };
   }, [id]);
 
-  return { license, reload };
+  return { license, reload, error };
 }

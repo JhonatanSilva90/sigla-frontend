@@ -24,6 +24,8 @@ interface ProtocolResponse {
   protocolOwnerName: string;
   protocolOwnerEmail?: string;
   protocolOwnerCpf?: string | null;
+  archivedAt?: string | null;
+  archivedById?: string | null;
   assignedAnalystId?: string | null;
   assignedAnalystName?: string | null;
   documentos: ProtocolDocumentResponse[];
@@ -63,7 +65,7 @@ export interface CreateTechnicalOpinionInput {
 
 function toLicense(
   protocol: ProtocolResponse,
-  scope: "mine" | "queue" | "assigned" | "issuance" = "mine",
+  scope: "mine" | "queue" | "assigned" | "issuance" | "general" = "mine",
 ): License {
   const issuedLicense = protocol.licencaEmitida ?? undefined;
   return {
@@ -76,6 +78,8 @@ function toLicense(
     dataProtocolo: protocol.dataProtocolo,
     protocolOwnerId: protocol.protocolOwnerId,
     protocolOwnerName: protocol.protocolOwnerName,
+    archivedAt: protocol.archivedAt ?? null,
+    archivedById: protocol.archivedById ?? null,
     analystId: protocol.assignedAnalystId ?? undefined,
     assignedAnalystName: protocol.assignedAnalystName ?? undefined,
     cliente: {
@@ -116,7 +120,10 @@ function toLicense(
       id: document.id,
       nome: document.nome,
       tipo: document.tipo,
-      url: `/licenses/${scope === "issuance" ? "issuance-queue" : scope}/${encodeURIComponent(protocol.id)}/documents/${encodeURIComponent(document.id)}`,
+      url:
+        scope === "general"
+          ? `/licenses/${encodeURIComponent(protocol.id)}/documents/${encodeURIComponent(document.id)}`
+          : `/licenses/${scope === "issuance" ? "issuance-queue" : scope}/${encodeURIComponent(protocol.id)}/documents/${encodeURIComponent(document.id)}`,
       dataUpload: document.dataUpload,
       originalName: document.nomeArquivo,
     })),
@@ -192,6 +199,63 @@ export async function createProtocol(
 export async function listMyProtocols(): Promise<License[]> {
   const response = await api.get<ProtocolResponse[]>("/licenses/mine");
   return response.data.map((protocol) => toLicense(protocol));
+}
+
+export async function listVisibleLicenses(
+  archived = false,
+): Promise<License[]> {
+  const response = await api.get<ProtocolResponse[]>("/licenses", {
+    params: { archived },
+  });
+  return response.data.map((protocol) => toLicense(protocol, "general"));
+}
+
+export async function getVisibleLicense(id: string): Promise<License> {
+  const response = await api.get<ProtocolResponse>(
+    `/licenses/${encodeURIComponent(id)}`,
+  );
+  return toLicense(response.data, "general");
+}
+
+export async function updateVisibleLicense(
+  id: string,
+  input: {
+    empreendimento?: string;
+    tipoLicenca?: string;
+    descricao?: string;
+    validade?: string;
+  },
+): Promise<License> {
+  const response = await api.patch<ProtocolResponse>(
+    `/licenses/${encodeURIComponent(id)}`,
+    input,
+  );
+  return toLicense(response.data, "general");
+}
+
+export async function registerAdministrativeTramitation(
+  id: string,
+  input: { data: string; orgao: string; descricao: string },
+): Promise<License> {
+  const response = await api.post<ProtocolResponse>(
+    `/licenses/${encodeURIComponent(id)}/tramitations`,
+    input,
+  );
+  return toLicense(response.data, "general");
+}
+
+export async function archiveLicense(id: string): Promise<License> {
+  const response = await api.post<ProtocolResponse>(
+    `/licenses/${encodeURIComponent(id)}/archive`,
+  );
+  return toLicense(response.data, "general");
+}
+
+export async function restoreLicense(id: string): Promise<License> {
+  const response = await api.post<ProtocolResponse>(
+    `/licenses/${encodeURIComponent(id)}/restore`,
+  );
+  return toLicense(response.data, "general");
 }
 
 export async function listCoordinatorQueue(): Promise<License[]> {
@@ -319,6 +383,17 @@ export async function downloadProtocolDocument(
 ): Promise<Blob> {
   const response = await api.get<Blob>(
     `/licenses/mine/${encodeURIComponent(licenseId)}/documents/${encodeURIComponent(documentId)}`,
+    { responseType: "blob" },
+  );
+  return response.data;
+}
+
+export async function downloadVisibleProtocolDocument(
+  licenseId: string,
+  documentId: string,
+): Promise<Blob> {
+  const response = await api.get<Blob>(
+    `/licenses/${encodeURIComponent(licenseId)}/documents/${encodeURIComponent(documentId)}`,
     { responseType: "blob" },
   );
   return response.data;

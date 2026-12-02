@@ -6,13 +6,14 @@ interface FormFieldProps {
   label: string;
   type?: string;
   value: string;
-  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
   placeholder?: string;
   autoComplete?: string;
   labelColor?: string;
   multiline?: boolean;
   minRows?: number;
   maxRows?: number;
+  disabled?: boolean;
 }
 
 export function FormField({
@@ -27,6 +28,7 @@ export function FormField({
   multiline = false,
   minRows,
   maxRows,
+  disabled = false,
 }: FormFieldProps) {
   return (
     <FormControl>
@@ -49,6 +51,7 @@ export function FormField({
         multiline={multiline}
         minRows={minRows}
         maxRows={maxRows}
+        disabled={disabled}
       />
     </FormControl>
   );

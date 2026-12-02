@@ -4,23 +4,17 @@ import {
   Box,
   Button,
   CircularProgress,
-  FormControl,
-  InputLabel,
-  MenuItem,
-  Select,
   Typography,
 } from "@mui/material";
 import { useNavigate, useParams } from "react-router-dom";
 import { DateField, FormField } from "@/shared/components";
 import {
-  getLicenseById,
-  updateLicense,
-} from "@/shared/components/LicenseTable/api";
+  getProtocolApiError,
+  getVisibleLicense,
+  updateVisibleLicense,
+} from "@/shared/components/LicenseTable/remoteApi";
 import {
-  LICENSE_STATUS_LABEL,
-  STATUS_FILTERS,
   type License,
-  type LicenseStatus,
 } from "@/shared/components/LicenseTable/types";
 import styles from "./EditLicense.module.scss";
 import { useAuth } from "@/shared/auth/auth-context";
@@ -47,15 +41,17 @@ export function EditLicense() {
       return;
     }
 
-    getLicenseById(id).then((item) => {
-      if (!mounted) return;
-      if (!item) {
-        setError("Licença não encontrada.");
-      } else {
+    getVisibleLicense(id)
+      .then((item) => {
+        if (!mounted) return;
         setLicense(item);
-      }
-      setLoading(false);
-    });
+        setLoading(false);
+      })
+      .catch((requestError: unknown) => {
+        if (!mounted) return;
+        setError(getProtocolApiError(requestError));
+        setLoading(false);
+      });
 
     return () => {
       mounted = false;
@@ -73,7 +69,11 @@ export function EditLicense() {
     user,
     license?.protocolOwnerId,
   );
-  const canEdit = isCoordinator || isTechnicalOwner;
+  const canEdit =
+    Boolean(license) &&
+    !license?.archivedAt &&
+    (isCoordinator ||
+      (isTechnicalOwner && license?.status === "PROTOCOLADO"));
 
   async function handleSubmit() {
     if (!license) return;
@@ -82,32 +82,31 @@ export function EditLicense() {
     setError("");
 
     try {
-      await updateLicense(
+      await updateVisibleLicense(
         license.id,
         isCoordinator
           ? {
-              status: license.status,
-              validade: license.validade,
-              observacoes: license.observacoes,
-              cliente: license.cliente,
-            }
-          : {
-              processo: license.processo,
               empreendimento: license.empreendimento,
               tipoLicenca: license.tipoLicenca,
-              observacoes: license.observacoes,
+              descricao: license.observacoes,
+              ...(license.licencaEmitida
+                ? { validade: license.validade }
+                : {}),
+            }
+          : {
+              empreendimento: license.empreendimento,
+              tipoLicenca: license.tipoLicenca,
+              descricao: license.observacoes,
             },
       );
       navigate(
         isCoordinator
-          ? `/coordinator/protocols`
+          ? `/coordinator/licenses`
           : `/technical-responsible/tracker`,
       );
     } catch (submitError) {
       setError(
-        submitError instanceof Error
-          ? submitError.message
-          : "Não foi possível salvar a licença.",
+        getProtocolApiError(submitError),
       );
     } finally {
       setSaving(false);
@@ -145,29 +144,31 @@ export function EditLicense() {
     );
   }
 
-  const statusOptions = STATUS_FILTERS.filter(
-    (status): status is LicenseStatus => status !== "TODOS",
-  );
-
   return (
     <Box component="form" className={styles.container} onSubmit={(event) => {
       event.preventDefault();
       void handleSubmit();
     }}>
       <Typography variant="h6">
-        {isCoordinator ? "Correção Administrativa da Licença" : "Editar Protocolo"}
+        {isCoordinator ? "Editar dados administrativos" : "Editar protocolo"}
       </Typography>
 
       {error && <Alert severity="error">{error}</Alert>}
+      {license.archivedAt && (
+        <Alert severity="warning">Processos arquivados não podem ser editados.</Alert>
+      )}
+      {isCoordinator && (
+        <Alert severity="info">
+          O status do processo é atualizado pelo fluxo de análise, vistoria e emissão.
+        </Alert>
+      )}
 
       <Box className={styles.fieldsGrid}>
-        {!isCoordinator && (
-          <>
-            <FormField
+        <FormField
           id="processo"
-          label="Número do Processo *"
+          label="Número do Processo"
           value={license.processo}
-          onChange={(event) => updateField("processo", event.target.value)}
+          disabled
         />
         <FormField
           id="empreendimento"
@@ -181,43 +182,21 @@ export function EditLicense() {
           value={license.tipoLicenca}
           onChange={(event) => updateField("tipoLicenca", event.target.value)}
         />
-          </>
-        )}
 
-        {isCoordinator && (
-          <>
-            <FormControl variant="outlined" size="small">
-          <InputLabel id="license-status-label">Status</InputLabel>
-          <Select
-            labelId="license-status-label"
-            label="Status"
-            value={license.status}
-            onChange={(event) =>
-              updateField("status", event.target.value as LicenseStatus)
-            }
-          >
-            {statusOptions.map((status) => (
-              <MenuItem key={status} value={status}>
-                {LICENSE_STATUS_LABEL[status]}
-              </MenuItem>
-            ))}
-          </Select>
-            </FormControl>
-
+        {isCoordinator && license.licencaEmitida && (
             <DateField
           label="Data de Validade"
           value={license.validade}
           onChange={(value) => updateField("validade", value)}
               labelColor="var(--grey-700)"
             />
-          </>
         )}
       </Box>
 
       <Box className={styles.fullWidth}>
         <FormField
           id="observacoes"
-          label="Observações"
+          label="Descrição do protocolo"
           value={license.observacoes}
           onChange={(event) => updateField("observacoes", event.target.value)}
           labelColor="var(--grey-700)"
@@ -241,7 +220,6 @@ export function EditLicense() {
           type="submit"
           disabled={
             saving ||
-            !license.processo.trim() ||
             !license.empreendimento.trim() ||
             !license.tipoLicenca.trim()
           }

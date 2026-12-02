@@ -130,6 +130,8 @@ export interface License {
   status: LicenseStatus;
   validade: string;
   dataProtocolo?: string;
+  archivedAt?: string | null;
+  archivedById?: string | null;
 
   cliente: {
     nome: string;

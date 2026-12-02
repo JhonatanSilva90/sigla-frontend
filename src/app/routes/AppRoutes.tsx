@@ -7,6 +7,7 @@ import {
   Users,
   ProtocolForm,
   LicenseTracker,
+  AnalystLicenseQueue,
   ProtocolDetails,
   StandardDocuments,
   TechnicalOpinion,
@@ -166,7 +167,11 @@ export function AppRoutes() {
           }
         >
           <Route index element={<Navigate to="licenses" replace />} />
-          <Route path="licenses" element={<LicenseTable />} />
+          <Route path="licenses" element={<AnalystLicenseQueue />} />
+          <Route
+            path="licenses/:id"
+            element={<ProtocolDetails audience="analyst" />}
+          />
           <Route path="opinions" element={<TechnicalOpinion />} />
           <Route path="users" element={<Users />} />
           <Route path="standard-documents" element={<StandardDocuments />} />

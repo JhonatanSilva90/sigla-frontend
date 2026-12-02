@@ -44,7 +44,10 @@ export interface CreateProtocolInput {
   documents: ProtocolDocumentInput[];
 }
 
-function toLicense(protocol: ProtocolResponse, scope: "mine" | "queue" = "mine"): License {
+function toLicense(
+  protocol: ProtocolResponse,
+  scope: "mine" | "queue" | "assigned" = "mine",
+): License {
   return {
     id: protocol.id,
     processo: protocol.processo,
@@ -163,6 +166,11 @@ export async function listCoordinatorQueue(): Promise<License[]> {
   return response.data.map((protocol) => toLicense(protocol, "queue"));
 }
 
+export async function listAssignedProtocols(): Promise<License[]> {
+  const response = await api.get<ProtocolResponse[]>("/licenses/assigned");
+  return response.data.map((protocol) => toLicense(protocol, "assigned"));
+}
+
 export async function getMyProtocol(id: string): Promise<License> {
   const response = await api.get<ProtocolResponse>(
     `/licenses/mine/${encodeURIComponent(id)}`,
@@ -175,6 +183,13 @@ export async function getQueuedProtocol(id: string): Promise<License> {
     `/licenses/queue/${encodeURIComponent(id)}`,
   );
   return toLicense(response.data, "queue");
+}
+
+export async function getAssignedProtocol(id: string): Promise<License> {
+  const response = await api.get<ProtocolResponse>(
+    `/licenses/assigned/${encodeURIComponent(id)}`,
+  );
+  return toLicense(response.data, "assigned");
 }
 
 export async function assignProtocolToAnalyst(
@@ -205,6 +220,17 @@ export async function downloadQueuedProtocolDocument(
 ): Promise<Blob> {
   const response = await api.get<Blob>(
     `/licenses/queue/${encodeURIComponent(licenseId)}/documents/${encodeURIComponent(documentId)}`,
+    { responseType: "blob" },
+  );
+  return response.data;
+}
+
+export async function downloadAssignedProtocolDocument(
+  licenseId: string,
+  documentId: string,
+): Promise<Blob> {
+  const response = await api.get<Blob>(
+    `/licenses/assigned/${encodeURIComponent(licenseId)}/documents/${encodeURIComponent(documentId)}`,
     { responseType: "blob" },
   );
   return response.data;

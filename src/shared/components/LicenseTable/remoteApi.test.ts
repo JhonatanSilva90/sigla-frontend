@@ -13,12 +13,15 @@ vi.mock("@/services/api", () => ({ api: apiMock }));
 import {
   createProtocol,
   downloadQueuedProtocolDocument,
+  downloadAssignedProtocolDocument,
   downloadProtocolDocument,
   assignProtocolToAnalyst,
   getQueuedProtocol,
+  getAssignedProtocol,
   getMyProtocol,
   getProtocolApiError,
   listCoordinatorQueue,
+  listAssignedProtocols,
   listMyProtocols,
 } from "./remoteApi";
 
@@ -140,6 +143,36 @@ describe("remote protocol API", () => {
     );
   });
 
+  it("lists and retrieves only protocols assigned to the authenticated analyst", async () => {
+    const assignedProtocol = {
+      ...protocolResponse,
+      status: "EM_ANDAMENTO" as const,
+      assignedAnalystId: "analyst-1",
+      assignedAnalystName: "Analista",
+    };
+    apiMock.get
+      .mockResolvedValueOnce({ data: [assignedProtocol] })
+      .mockResolvedValueOnce({ data: assignedProtocol });
+
+    const listed = await listAssignedProtocols();
+    const retrieved = await getAssignedProtocol("id/with/slashes");
+
+    expect(apiMock.get).toHaveBeenNthCalledWith(1, "/licenses/assigned");
+    expect(apiMock.get).toHaveBeenNthCalledWith(
+      2,
+      "/licenses/assigned/id%2Fwith%2Fslashes",
+    );
+    expect(listed[0]).toMatchObject({
+      status: "EM_ANDAMENTO",
+      analystId: "analyst-1",
+      assignedAnalystName: "Analista",
+    });
+    expect(listed[0].documentos[0].url).toBe(
+      `/licenses/assigned/${protocolResponse.id}/documents/document-1`,
+    );
+    expect(retrieved.id).toBe(protocolResponse.id);
+  });
+
   it("downloads a document as a blob using the protected endpoint", async () => {
     const document = new Blob(["document"]);
     apiMock.get.mockResolvedValue({ data: document });
@@ -162,6 +195,19 @@ describe("remote protocol API", () => {
     ).resolves.toBe(document);
     expect(apiMock.get).toHaveBeenCalledWith(
       "/licenses/queue/license%2Fid/documents/document%2Fid",
+      { responseType: "blob" },
+    );
+  });
+
+  it("downloads assigned protocol documents through the analyst endpoint", async () => {
+    const document = new Blob(["document"]);
+    apiMock.get.mockResolvedValue({ data: document });
+
+    await expect(
+      downloadAssignedProtocolDocument("license/id", "document/id"),
+    ).resolves.toBe(document);
+    expect(apiMock.get).toHaveBeenCalledWith(
+      "/licenses/assigned/license%2Fid/documents/document%2Fid",
       { responseType: "blob" },
     );
   });

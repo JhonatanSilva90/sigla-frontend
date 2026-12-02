@@ -10,8 +10,10 @@ import {
 } from "@mui/material";
 import { useNavigate, useParams } from "react-router-dom";
 import {
+  downloadAssignedProtocolDocument,
   downloadQueuedProtocolDocument,
   downloadProtocolDocument,
+  getAssignedProtocol,
   getQueuedProtocol,
   getMyProtocol,
   getProtocolApiError,
@@ -23,7 +25,7 @@ import {
 } from "@/shared/components/LicenseTable/types";
 
 interface ProtocolDetailsProps {
-  audience?: "owner" | "coordinator";
+  audience?: "owner" | "coordinator" | "analyst";
 }
 
 export function ProtocolDetails({
@@ -45,7 +47,12 @@ export function ProtocolDetails({
       return;
     }
 
-    (audience === "coordinator" ? getQueuedProtocol(id) : getMyProtocol(id))
+    (audience === "coordinator"
+      ? getQueuedProtocol(id)
+      : audience === "analyst"
+        ? getAssignedProtocol(id)
+        : getMyProtocol(id)
+    )
       .then((result) => {
         if (mounted) setProtocol(result);
       })
@@ -70,7 +77,9 @@ export function ProtocolDetails({
       const file =
         audience === "coordinator"
           ? await downloadQueuedProtocolDocument(id, document.id)
-          : await downloadProtocolDocument(id, document.id);
+          : audience === "analyst"
+            ? await downloadAssignedProtocolDocument(id, document.id)
+            : await downloadProtocolDocument(id, document.id);
       const downloadUrl = URL.createObjectURL(file);
       const link = window.document.createElement("a");
       link.href = downloadUrl;
@@ -89,7 +98,15 @@ export function ProtocolDetails({
   const backPath =
     audience === "coordinator"
       ? "/coordinator/protocols"
-      : "/technical-responsible/tracker";
+      : audience === "analyst"
+        ? "/analyst/licenses"
+        : "/technical-responsible/tracker";
+  const backLabel =
+    audience === "coordinator"
+      ? "Voltar à fila"
+      : audience === "analyst"
+        ? "Voltar aos protocolos"
+        : "Voltar ao acompanhamento";
 
   if (loading) {
     return (
@@ -107,7 +124,7 @@ export function ProtocolDetails({
           variant="outlined"
           onClick={() => navigate(backPath)}
         >
-          {audience === "coordinator" ? "Voltar à fila" : "Voltar ao acompanhamento"}
+          {backLabel}
         </Button>
       </Stack>
     );
@@ -120,7 +137,7 @@ export function ProtocolDetails({
         sx={{ alignSelf: "flex-start" }}
         onClick={() => navigate(backPath)}
       >
-        {audience === "coordinator" ? "Voltar à fila" : "Voltar ao acompanhamento"}
+        {backLabel}
       </Button>
       <Typography variant="h5">Processo {protocol.processo}</Typography>
       <Paper sx={{ p: 3 }}>

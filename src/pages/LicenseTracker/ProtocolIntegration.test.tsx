@@ -6,17 +6,27 @@ import { ProtocolDetails } from "./ProtocolDetails";
 import { LicenseTracker } from "./LicenseTracker";
 import type { License } from "@/shared/components/LicenseTable/types";
 
-const { listMyProtocolsMock, getMyProtocolMock } = vi.hoisted(() => ({
+const {
+  listMyProtocolsMock,
+  getMyProtocolMock,
+  listCoordinatorQueueMock,
+  getQueuedProtocolMock,
+} = vi.hoisted(() => ({
   listMyProtocolsMock: vi.fn(),
   getMyProtocolMock: vi.fn(),
+  listCoordinatorQueueMock: vi.fn(),
+  getQueuedProtocolMock: vi.fn(),
 }));
 
 vi.mock("@/shared/components/LicenseTable/remoteApi", () => ({
   listMyProtocols: listMyProtocolsMock,
   getMyProtocol: getMyProtocolMock,
+  listCoordinatorQueue: listCoordinatorQueueMock,
+  getQueuedProtocol: getQueuedProtocolMock,
   getProtocolApiError: (error: unknown) =>
     error instanceof Error ? error.message : "Request failed",
   downloadProtocolDocument: vi.fn(),
+  downloadQueuedProtocolDocument: vi.fn(),
 }));
 
 const protocol: License = {
@@ -64,6 +74,8 @@ describe("technical responsible protocol flow", () => {
     vi.clearAllMocks();
     listMyProtocolsMock.mockResolvedValue([protocol]);
     getMyProtocolMock.mockResolvedValue(protocol);
+    listCoordinatorQueueMock.mockResolvedValue([protocol]);
+    getQueuedProtocolMock.mockResolvedValue(protocol);
   });
 
   it("retrieves a protocol from the tracker and displays its details", async () => {
@@ -115,5 +127,22 @@ describe("technical responsible protocol flow", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Protocol not found",
     );
+  });
+
+  it("retrieves coordinator protocol details from the triage endpoint", async () => {
+    render(
+      <MemoryRouter initialEntries={[`/coordinator/protocols/${protocol.id}`]}>
+        <Routes>
+          <Route
+            path="/coordinator/protocols/:id"
+            element={<ProtocolDetails audience="coordinator" />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText("Descrição do protocolo")).toBeInTheDocument();
+    expect(getQueuedProtocolMock).toHaveBeenCalledWith(protocol.id);
+    expect(getMyProtocolMock).not.toHaveBeenCalled();
   });
 });

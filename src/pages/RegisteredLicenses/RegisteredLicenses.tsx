@@ -1,6 +1,8 @@
 import {
+  Alert,
   Box,
-  Typography,
+  Button,
+  CircularProgress,
   Paper,
   Table,
   TableBody,
@@ -8,73 +10,62 @@ import {
   TableContainer,
   TableHead,
   TableRow,
-  Select,
-  MenuItem,
-  Button,
+  Typography,
 } from "@mui/material";
 import { useEffect, useState } from "react";
-import { USER_MOCK } from "../Users/mocks/user.mock";
-import type { UserDTO } from "@/pages/Users/types";
-
+import { useNavigate } from "react-router-dom";
 import {
-  assignAnalyst,
-  listLicenses,
-  updateLicenseStatus,
-} from "@/shared/components/LicenseTable/api";
+  getProtocolApiError,
+  listCoordinatorQueue,
+} from "@/shared/components/LicenseTable/remoteApi";
 import type { License } from "@/shared/components/LicenseTable/types";
 import styles from "./RegisteredLicenses.module.scss";
 
-type LicenseWithAnalyst = License & {
-  analystId?: string;
-};
-
-const analysts: UserDTO[] = USER_MOCK.filter((user) => user.role === "ANALYST");
-
 export function RegisteredLicenses() {
-  const [licenses, setLicenses] = useState<LicenseWithAnalyst[]>([]);
+  const [licenses, setLicenses] = useState<License[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const navigate = useNavigate();
 
   useEffect(() => {
     let mounted = true;
-    listLicenses().then((items) => mounted && setLicenses(items));
+    listCoordinatorQueue()
+      .then((items) => {
+        if (mounted) setLicenses(items);
+      })
+      .catch((cause: unknown) => {
+        if (mounted) setError(getProtocolApiError(cause));
+      })
+      .finally(() => {
+        if (mounted) setLoading(false);
+      });
+
     return () => {
       mounted = false;
     };
   }, []);
 
-  const protocolledLicenses = licenses.filter(
-    (license) => license.status === "PROTOCOLADO",
-  );
-
-  const handleAssignAnalyst = async (licenseId: string, analystId: string) => {
-    const updated = await assignAnalyst(licenseId, analystId);
-    setLicenses((prev) =>
-      prev.map((license) => (license.id === licenseId ? updated : license)),
-    );
-  };
-
-  const handleSendToAnalysis = async (licenseId: string) => {
-    const updated = await updateLicenseStatus(licenseId, "EM_ANDAMENTO");
-    setLicenses((prev) =>
-      prev.map((license) => (license.id === licenseId ? updated : license)),
-    );
-  };
-
   return (
     <Box className={styles.container}>
       <Box className={styles.header}>
         <Typography variant="h5" className={styles.title}>
-          Licenças Protocoladas
+          Fila de protocolos
         </Typography>
-
         <Typography variant="body2" className={styles.subtitle}>
-          Selecione um analista e envie o processo para análise.
+          Protocolos aguardando triagem do Coordenador.
         </Typography>
       </Box>
 
+      {error && <Alert severity="error">{error}</Alert>}
+
       <Paper elevation={0} className={styles.paper}>
-        {protocolledLicenses.length === 0 ? (
+        {loading ? (
+          <Box display="flex" justifyContent="center" py={4}>
+            <CircularProgress aria-label="Carregando protocolos" />
+          </Box>
+        ) : error ? null : licenses.length === 0 ? (
           <Typography variant="body2" className={styles.empty}>
-            Nenhuma licença protocolada no momento.
+            Nenhum protocolo aguardando triagem no momento.
           </Typography>
         ) : (
           <TableContainer className={styles.tableContainer}>
@@ -82,58 +73,32 @@ export function RegisteredLicenses() {
               <TableHead className={styles.tableHead}>
                 <TableRow>
                   <TableCell>Nº Processo</TableCell>
-                  <TableCell>Cliente</TableCell>
+                  <TableCell>Responsável técnico</TableCell>
                   <TableCell>Empreendimento</TableCell>
-                  <TableCell>Tipo</TableCell>
-                  <TableCell>Validade</TableCell>
-                  <TableCell>Analista</TableCell>
+                  <TableCell>Tipo de licença</TableCell>
+                  <TableCell>Data do protocolo</TableCell>
                   <TableCell>Ação</TableCell>
                 </TableRow>
               </TableHead>
-
               <TableBody>
-                {protocolledLicenses.map((license) => (
+                {licenses.map((license) => (
                   <TableRow key={license.id} className={styles.row}>
                     <TableCell>{license.processo}</TableCell>
-                    <TableCell>{license.cliente.nome}</TableCell>
+                    <TableCell>
+                      {license.protocolOwnerName ?? license.responsavelTecnico.nome}
+                    </TableCell>
                     <TableCell>{license.empreendimento}</TableCell>
                     <TableCell>{license.tipoLicenca}</TableCell>
-                    <TableCell>{license.validade}</TableCell>
-
-                    <TableCell>
-                      <Select
-                        size="small"
-                        displayEmpty
-                        value={license.analystId || ""}
-                        onChange={(e) =>
-                          handleAssignAnalyst(
-                            license.id,
-                            String(e.target.value),
-                          )
-                        }
-                        className={styles.select}
-                      >
-                        <MenuItem value="">
-                          <em>Selecionar</em>
-                        </MenuItem>
-
-                        {analysts.map((analyst) => (
-                          <MenuItem key={analyst.id} value={analyst.id}>
-                            {analyst.nome}
-                          </MenuItem>
-                        ))}
-                      </Select>
-                    </TableCell>
-
+                    <TableCell>{license.dataProtocolo ?? "-"}</TableCell>
                     <TableCell>
                       <Button
-                        variant="contained"
+                        variant="outlined"
                         size="small"
-                        disabled={!license.analystId}
-                        onClick={() => handleSendToAnalysis(license.id)}
-                        className={styles.actionButton}
+                        onClick={() =>
+                          navigate(`/coordinator/protocols/${encodeURIComponent(license.id)}`)
+                        }
                       >
-                        Enviar para Análise
+                        Ver
                       </Button>
                     </TableCell>
                   </TableRow>

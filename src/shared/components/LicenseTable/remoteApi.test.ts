@@ -11,9 +11,12 @@ vi.mock("@/services/api", () => ({ api: apiMock }));
 
 import {
   createProtocol,
+  downloadQueuedProtocolDocument,
   downloadProtocolDocument,
+  getQueuedProtocol,
   getMyProtocol,
   getProtocolApiError,
+  listCoordinatorQueue,
   listMyProtocols,
 } from "./remoteApi";
 
@@ -113,6 +116,26 @@ describe("remote protocol API", () => {
     expect(retrieved.id).toBe(protocolResponse.id);
   });
 
+  it("lists and retrieves protocols in the coordinator triage queue", async () => {
+    apiMock.get
+      .mockResolvedValueOnce({ data: [protocolResponse] })
+      .mockResolvedValueOnce({ data: protocolResponse });
+
+    const listed = await listCoordinatorQueue();
+    const retrieved = await getQueuedProtocol("id/with/slashes");
+
+    expect(apiMock.get).toHaveBeenNthCalledWith(1, "/licenses/queue");
+    expect(apiMock.get).toHaveBeenNthCalledWith(
+      2,
+      "/licenses/queue/id%2Fwith%2Fslashes",
+    );
+    expect(listed).toHaveLength(1);
+    expect(retrieved.id).toBe(protocolResponse.id);
+    expect(listed[0].documentos[0].url).toBe(
+      `/licenses/queue/${protocolResponse.id}/documents/document-1`,
+    );
+  });
+
   it("downloads a document as a blob using the protected endpoint", async () => {
     const document = new Blob(["document"]);
     apiMock.get.mockResolvedValue({ data: document });
@@ -122,6 +145,19 @@ describe("remote protocol API", () => {
     ).resolves.toBe(document);
     expect(apiMock.get).toHaveBeenCalledWith(
       "/licenses/mine/license%2Fid/documents/document%2Fid",
+      { responseType: "blob" },
+    );
+  });
+
+  it("downloads a queued protocol document through the coordinator endpoint", async () => {
+    const document = new Blob(["document"]);
+    apiMock.get.mockResolvedValue({ data: document });
+
+    await expect(
+      downloadQueuedProtocolDocument("license/id", "document/id"),
+    ).resolves.toBe(document);
+    expect(apiMock.get).toHaveBeenCalledWith(
+      "/licenses/queue/license%2Fid/documents/document%2Fid",
       { responseType: "blob" },
     );
   });

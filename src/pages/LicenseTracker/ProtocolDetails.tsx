@@ -10,7 +10,9 @@ import {
 } from "@mui/material";
 import { useNavigate, useParams } from "react-router-dom";
 import {
+  downloadQueuedProtocolDocument,
   downloadProtocolDocument,
+  getQueuedProtocol,
   getMyProtocol,
   getProtocolApiError,
 } from "@/shared/components/LicenseTable/remoteApi";
@@ -20,7 +22,13 @@ import {
   type License,
 } from "@/shared/components/LicenseTable/types";
 
-export function ProtocolDetails() {
+interface ProtocolDetailsProps {
+  audience?: "owner" | "coordinator";
+}
+
+export function ProtocolDetails({
+  audience = "owner",
+}: ProtocolDetailsProps) {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [protocol, setProtocol] = useState<License>();
@@ -37,7 +45,7 @@ export function ProtocolDetails() {
       return;
     }
 
-    getMyProtocol(id)
+    (audience === "coordinator" ? getQueuedProtocol(id) : getMyProtocol(id))
       .then((result) => {
         if (mounted) setProtocol(result);
       })
@@ -51,7 +59,7 @@ export function ProtocolDetails() {
     return () => {
       mounted = false;
     };
-  }, [id]);
+  }, [audience, id]);
 
   async function handleDownload(document: DocumentFile) {
     if (!id) return;
@@ -59,7 +67,10 @@ export function ProtocolDetails() {
     setDownloadingDocumentId(document.id);
     setError("");
     try {
-      const file = await downloadProtocolDocument(id, document.id);
+      const file =
+        audience === "coordinator"
+          ? await downloadQueuedProtocolDocument(id, document.id)
+          : await downloadProtocolDocument(id, document.id);
       const downloadUrl = URL.createObjectURL(file);
       const link = window.document.createElement("a");
       link.href = downloadUrl;
@@ -75,6 +86,11 @@ export function ProtocolDetails() {
     }
   }
 
+  const backPath =
+    audience === "coordinator"
+      ? "/coordinator/protocols"
+      : "/technical-responsible/tracker";
+
   if (loading) {
     return (
       <Box display="flex" justifyContent="center" py={4}>
@@ -89,9 +105,9 @@ export function ProtocolDetails() {
         {error && <Alert severity="error">{error}</Alert>}
         <Button
           variant="outlined"
-          onClick={() => navigate("/technical-responsible/tracker")}
+          onClick={() => navigate(backPath)}
         >
-          Voltar ao acompanhamento
+          {audience === "coordinator" ? "Voltar à fila" : "Voltar ao acompanhamento"}
         </Button>
       </Stack>
     );
@@ -102,9 +118,9 @@ export function ProtocolDetails() {
       {error && <Alert severity="error">{error}</Alert>}
       <Button
         sx={{ alignSelf: "flex-start" }}
-        onClick={() => navigate("/technical-responsible/tracker")}
+        onClick={() => navigate(backPath)}
       >
-        Voltar ao acompanhamento
+        {audience === "coordinator" ? "Voltar à fila" : "Voltar ao acompanhamento"}
       </Button>
       <Typography variant="h5">Processo {protocol.processo}</Typography>
       <Paper sx={{ p: 3 }}>

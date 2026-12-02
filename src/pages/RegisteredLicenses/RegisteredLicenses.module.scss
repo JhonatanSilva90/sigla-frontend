@@ -64,20 +64,3 @@
     background-color: var(--green-50);
   }
 }
-
-.select {
-  min-width: 160px;
-  background-color: var(--white);
-  border-radius: var(--radius-sm);
-
-  .MuiSelect-select {
-    font-size: 0.8rem;
-    padding: 6px 10px;
-  }
-}
-
-.actionButton {
-  white-space: nowrap;
-  font-size: 0.75rem;
-  padding: 6px 12px;
-}

@@ -22,8 +22,8 @@ interface ProtocolResponse {
   descricao: string;
   protocolOwnerId: string;
   protocolOwnerName: string;
-  protocolOwnerEmail: string;
-  protocolOwnerCpf: string | null;
+  protocolOwnerEmail?: string;
+  protocolOwnerCpf?: string | null;
   documentos: ProtocolDocumentResponse[];
 }
 
@@ -42,7 +42,7 @@ export interface CreateProtocolInput {
   documents: ProtocolDocumentInput[];
 }
 
-function toLicense(protocol: ProtocolResponse): License {
+function toLicense(protocol: ProtocolResponse, scope: "mine" | "queue" = "mine"): License {
   return {
     id: protocol.id,
     processo: protocol.processo,
@@ -73,7 +73,7 @@ function toLicense(protocol: ProtocolResponse): License {
       especializacoes: "",
       telefone: "",
       celular: "",
-      email: protocol.protocolOwnerEmail,
+      email: protocol.protocolOwnerEmail ?? "",
       endereco: "",
       numero: "",
       bairro: "",
@@ -91,7 +91,7 @@ function toLicense(protocol: ProtocolResponse): License {
       id: document.id,
       nome: document.nome,
       tipo: document.tipo,
-      url: `/licenses/mine/${protocol.id}/documents/${document.id}`,
+      url: `/licenses/${scope}/${encodeURIComponent(protocol.id)}/documents/${encodeURIComponent(document.id)}`,
       dataUpload: document.dataUpload,
       originalName: document.nomeArquivo,
     })),
@@ -151,7 +151,12 @@ export async function createProtocol(
 
 export async function listMyProtocols(): Promise<License[]> {
   const response = await api.get<ProtocolResponse[]>("/licenses/mine");
-  return response.data.map(toLicense);
+  return response.data.map((protocol) => toLicense(protocol));
+}
+
+export async function listCoordinatorQueue(): Promise<License[]> {
+  const response = await api.get<ProtocolResponse[]>("/licenses/queue");
+  return response.data.map((protocol) => toLicense(protocol, "queue"));
 }
 
 export async function getMyProtocol(id: string): Promise<License> {
@@ -161,12 +166,30 @@ export async function getMyProtocol(id: string): Promise<License> {
   return toLicense(response.data);
 }
 
+export async function getQueuedProtocol(id: string): Promise<License> {
+  const response = await api.get<ProtocolResponse>(
+    `/licenses/queue/${encodeURIComponent(id)}`,
+  );
+  return toLicense(response.data, "queue");
+}
+
 export async function downloadProtocolDocument(
   licenseId: string,
   documentId: string,
 ): Promise<Blob> {
   const response = await api.get<Blob>(
     `/licenses/mine/${encodeURIComponent(licenseId)}/documents/${encodeURIComponent(documentId)}`,
+    { responseType: "blob" },
+  );
+  return response.data;
+}
+
+export async function downloadQueuedProtocolDocument(
+  licenseId: string,
+  documentId: string,
+): Promise<Blob> {
+  const response = await api.get<Blob>(
+    `/licenses/queue/${encodeURIComponent(licenseId)}/documents/${encodeURIComponent(documentId)}`,
     { responseType: "blob" },
   );
   return response.data;

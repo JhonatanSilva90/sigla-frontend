@@ -140,6 +140,10 @@ export function AppRoutes() {
         >
           <Route index element={<Navigate to="protocols" replace />} />
           <Route path="protocols" element={<RegisteredLicenses />} />
+          <Route
+            path="protocols/:id"
+            element={<ProtocolDetails audience="coordinator" />}
+          />
           <Route path="licenses" element={<LicenseTable />} />
           <Route path="users" element={<Users />} />
           <Route path="standard-documents" element={<StandardDocuments />} />

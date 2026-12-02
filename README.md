@@ -155,7 +155,7 @@ No detalhe, o andamento é exibido por timeline e inclui os status: Protocolado,
 
 ### Parecer técnico
 
-O analista pode selecionar uma licença em andamento e registrar:
+O analista pode selecionar um protocolo em andamento que esteja atribuído à sua conta e registrar:
 
 - Processo relacionado
 - Nome do requerente
@@ -164,7 +164,7 @@ O analista pode selecionar uma licença em andamento e registrar:
 - Justificativa
 - Observações
 
-O parecer é persistido no `localStorage`, junto da licença selecionada. O histórico de tramitações e o título emitido também são atualizados. Somente licenças em andamento atribuídas ao analista autenticado aparecem para seleção.
+O parecer e a tramitação correspondente são persistidos pelo backend em uma única transação. A API identifica o analista pela sessão autenticada e mantém o status atual do protocolo. O histórico de pareceres e tramitações aparece nos detalhes do processo.
 
 ### Gestão de usuários
 

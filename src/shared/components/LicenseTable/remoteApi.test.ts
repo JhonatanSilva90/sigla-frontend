@@ -11,6 +11,7 @@ const { apiMock } = vi.hoisted(() => ({
 vi.mock("@/services/api", () => ({ api: apiMock }));
 
 import {
+  createTechnicalOpinion,
   createProtocol,
   downloadQueuedProtocolDocument,
   downloadAssignedProtocolDocument,
@@ -171,6 +172,78 @@ describe("remote protocol API", () => {
       `/licenses/assigned/${protocolResponse.id}/documents/document-1`,
     );
     expect(retrieved.id).toBe(protocolResponse.id);
+  });
+
+  it("submits a technical opinion without accepting analyst identity from the client", async () => {
+    const opinion = {
+      id: "opinion-1",
+      licenseId: protocolResponse.id,
+      requesterName: "Requerente",
+      opinionDate: "2026-12-10",
+      conclusion: "FAVORABLE" as const,
+      justification: "Atende aos requisitos.",
+      observations: "",
+    };
+    const input = {
+      requesterName: opinion.requesterName,
+      opinionDate: opinion.opinionDate,
+      conclusion: opinion.conclusion,
+      justification: opinion.justification,
+      observations: opinion.observations,
+    };
+    apiMock.post.mockResolvedValue({ data: opinion });
+
+    await expect(
+      createTechnicalOpinion("license/id", input),
+    ).resolves.toMatchObject(opinion);
+
+    expect(apiMock.post).toHaveBeenCalledWith(
+      "/licenses/assigned/license%2Fid/opinions",
+      input,
+    );
+  });
+
+  it("maps persisted opinion and tramitation history into protocol details", async () => {
+    apiMock.get.mockResolvedValue({
+      data: {
+        ...protocolResponse,
+        status: "EM_ANDAMENTO",
+        tramitacoes: [
+          {
+            data: "2026-12-10",
+            descricao: "Parecer técnico registrado: Favorável.",
+            orgao: "Análise Técnica",
+            actorName: "Analista",
+            createdAt: "2026-12-10T12:00:00.000Z",
+          },
+        ],
+        pareceresTecnicos: [
+          {
+            id: "opinion-1",
+            analystId: "analyst-1",
+            analystName: "Analista",
+            requesterName: "Requerente",
+            opinionDate: "2026-12-10",
+            conclusion: "FAVORABLE",
+            justification: "Atende aos requisitos.",
+            observations: "",
+            createdAt: "2026-12-10T12:00:00.000Z",
+          },
+        ],
+      },
+    });
+
+    const protocol = await getAssignedProtocol(protocolResponse.id);
+
+    expect(protocol.tramitacoes[0]).toMatchObject({
+      descricao: "Parecer técnico registrado: Favorável.",
+      actorName: "Analista",
+    });
+    expect(protocol.pareceresTecnicos?.[0]).toMatchObject({
+      id: "opinion-1",
+      analystName: "Analista",
+      conclusion: "FAVORABLE",
+    });
   });
 
   it("downloads a document as a blob using the protected endpoint", async () => {

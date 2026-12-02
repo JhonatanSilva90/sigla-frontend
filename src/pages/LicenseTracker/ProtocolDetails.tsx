@@ -23,6 +23,7 @@ import {
   type DocumentFile,
   type License,
 } from "@/shared/components/LicenseTable/types";
+import { OPINION_CONCLUSION_LABELS } from "@/pages/TechnicalOpinion/types";
 
 interface ProtocolDetailsProps {
   audience?: "owner" | "coordinator" | "analyst";
@@ -192,6 +193,58 @@ export function ProtocolDetails({
           </Stack>
         )}
       </Paper>
+      {protocol.tramitacoes.length > 0 && (
+        <Paper sx={{ p: 3 }}>
+          <Typography variant="h6" gutterBottom>
+            Histórico de tramitações
+          </Typography>
+          <Stack spacing={2}>
+            {protocol.tramitacoes.map((tramitation, index) => (
+              <Box
+                key={`${tramitation.createdAt ?? tramitation.data}-${index}`}
+              >
+                <Typography>
+                  <strong>{tramitation.data}</strong> — {tramitation.orgao}
+                </Typography>
+                <Typography>{tramitation.descricao}</Typography>
+                {tramitation.actorName && (
+                  <Typography variant="body2" color="text.secondary">
+                    Registrado por: {tramitation.actorName}
+                  </Typography>
+                )}
+              </Box>
+            ))}
+          </Stack>
+        </Paper>
+      )}
+      {protocol.pareceresTecnicos &&
+        protocol.pareceresTecnicos.length > 0 && (
+          <Paper sx={{ p: 3 }}>
+            <Typography variant="h6" gutterBottom>
+              Pareceres técnicos
+            </Typography>
+            <Stack spacing={2}>
+              {protocol.pareceresTecnicos.map((opinion, index) => (
+                <Box key={opinion.id ?? `${opinion.opinionDate}-${index}`}>
+                  <Typography>
+                    <strong>{opinion.opinionDate}</strong> —{" "}
+                    {OPINION_CONCLUSION_LABELS[opinion.conclusion]}
+                  </Typography>
+                  <Typography>Requerente: {opinion.requesterName}</Typography>
+                  <Typography>Justificativa: {opinion.justification}</Typography>
+                  {opinion.observations && (
+                    <Typography>Observações: {opinion.observations}</Typography>
+                  )}
+                  {opinion.analystName && (
+                    <Typography variant="body2" color="text.secondary">
+                      Analista: {opinion.analystName}
+                    </Typography>
+                  )}
+                </Box>
+              ))}
+            </Stack>
+          </Paper>
+        )}
     </Stack>
   );
 }

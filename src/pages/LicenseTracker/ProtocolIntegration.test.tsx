@@ -66,6 +66,7 @@ const protocol: License = {
     cep: "",
   },
   tramitacoes: [],
+  pareceresTecnicos: [],
   documentos: [],
   observacoes: "Descrição do protocolo",
   titulosEmitidos: [],
@@ -170,5 +171,55 @@ describe("technical responsible protocol flow", () => {
     expect(await screen.findByText("Descrição do protocolo")).toBeInTheDocument();
     expect(getAssignedProtocolMock).toHaveBeenCalledWith(protocol.id);
     expect(getMyProtocolMock).not.toHaveBeenCalled();
+  });
+
+  it("displays persisted opinions and tramitation history in protocol details", async () => {
+    getAssignedProtocolMock.mockResolvedValue({
+      ...protocol,
+      status: "EM_ANDAMENTO",
+      analystId: "analyst-1",
+      tramitacoes: [
+        {
+          data: "2026-12-10",
+          descricao: "Parecer técnico registrado: Favorável.",
+          orgao: "Análise Técnica",
+          actorName: "Analista",
+        },
+      ],
+      pareceresTecnicos: [
+        {
+          id: "opinion-1",
+          requesterName: "Requerente",
+          opinionDate: "2026-12-10",
+          conclusion: "FAVORABLE",
+          justification: "Atende aos requisitos.",
+          observations: "",
+          analystName: "Analista",
+        },
+      ],
+    });
+
+    render(
+      <MemoryRouter initialEntries={[`/analyst/licenses/${protocol.id}`]}>
+        <Routes>
+          <Route
+            path="/analyst/licenses/:id"
+            element={<ProtocolDetails audience="analyst" />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText("Histórico de tramitações")).toBeInTheDocument();
+    expect(screen.getByText("Pareceres técnicos")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        (_, element) =>
+          element?.textContent === "Justificativa: Atende aos requisitos.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText((_, element) => element?.textContent === "Registrado por: Analista"),
+    ).toBeInTheDocument();
   });
 });

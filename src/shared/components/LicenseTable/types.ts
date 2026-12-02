@@ -32,6 +32,8 @@ export interface Tramitation {
   data: string;
   descricao: string;
   orgao: string;
+  actorName?: string;
+  createdAt?: string;
 }
 
 export interface DocumentFile {
@@ -56,6 +58,8 @@ export interface ProcessStep {
 }
 
 export interface TechnicalOpinionRecord {
+  id?: string;
+  licenseId?: string;
   analystId?: string;
   analystName?: string;
   technicalResponsibleId?: string;
@@ -65,6 +69,7 @@ export interface TechnicalOpinionRecord {
   conclusion: "FAVORABLE" | "UNFAVORABLE" | "CONDITIONAL";
   justification: string;
   observations: string;
+  createdAt?: string;
 }
 
 export interface TechnicalResponsibleForm {

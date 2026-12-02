@@ -27,6 +27,8 @@ interface ProtocolResponse {
   assignedAnalystId?: string | null;
   assignedAnalystName?: string | null;
   documentos: ProtocolDocumentResponse[];
+  pareceresTecnicos?: License["pareceresTecnicos"];
+  tramitacoes?: License["tramitacoes"];
 }
 
 export interface ProtocolDocumentInput {
@@ -42,6 +44,14 @@ export interface CreateProtocolInput {
   protocolDate: string;
   description: string;
   documents: ProtocolDocumentInput[];
+}
+
+export interface CreateTechnicalOpinionInput {
+  requesterName: string;
+  opinionDate: string;
+  conclusion: NonNullable<License["pareceresTecnicos"]>[number]["conclusion"];
+  justification: string;
+  observations: string;
 }
 
 function toLicense(
@@ -87,7 +97,7 @@ function toLicense(
       municipio: "",
       cep: "",
     },
-    tramitacoes: [
+    tramitacoes: protocol.tramitacoes ?? [
       {
         data: protocol.dataProtocolo,
         descricao: protocol.descricao || "Protocolo criado",
@@ -104,6 +114,7 @@ function toLicense(
     })),
     observacoes: protocol.descricao,
     titulosEmitidos: [],
+    pareceresTecnicos: protocol.pareceresTecnicos ?? [],
     andamentoProcesso: [
       { nome: "Protocolo", concluido: true, data: protocol.dataProtocolo },
       { nome: "Análise Técnica", concluido: false },
@@ -190,6 +201,19 @@ export async function getAssignedProtocol(id: string): Promise<License> {
     `/licenses/assigned/${encodeURIComponent(id)}`,
   );
   return toLicense(response.data, "assigned");
+}
+
+export async function createTechnicalOpinion(
+  licenseId: string,
+  input: CreateTechnicalOpinionInput,
+): Promise<NonNullable<License["pareceresTecnicos"]>[number]> {
+  const response = await api.post<
+    NonNullable<License["pareceresTecnicos"]>[number]
+  >(
+    `/licenses/assigned/${encodeURIComponent(licenseId)}/opinions`,
+    input,
+  );
+  return response.data;
 }
 
 export async function assignProtocolToAnalyst(

@@ -21,6 +21,7 @@ export function TechnicalOpinion() {
     licenses,
     submitted,
     loading,
+    loadingLicenses,
     error,
     isValid,
     handleChange,
@@ -63,6 +64,12 @@ export function TechnicalOpinion() {
       <Typography variant="h6">Parecer Técnico</Typography>
 
       {error && <Alert severity="error">{error}</Alert>}
+      {!loadingLicenses && !error && licenses.length === 0 && (
+        <Alert severity="info">
+          Não há protocolos em andamento atribuídos para registrar parecer.
+        </Alert>
+      )}
+      {loadingLicenses && <CircularProgress size={24} />}
 
       <Box className={styles.fieldsGrid}>
         <FormControl variant="outlined" size="small">
@@ -156,7 +163,7 @@ export function TechnicalOpinion() {
         <Button
           variant="contained"
           type="submit"
-          disabled={!isValid || loading}
+          disabled={!isValid || loading || loadingLicenses || licenses.length === 0}
           startIcon={loading ? <CircularProgress size={16} color="inherit" /> : undefined}
         >
           {loading ? "Registrando..." : "Registrar Parecer"}

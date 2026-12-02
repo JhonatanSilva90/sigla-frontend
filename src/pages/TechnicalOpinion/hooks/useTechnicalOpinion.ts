@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import type { TechnicalOpinionForm } from "../types";
 import {
-  listLicenses,
-  registerTechnicalOpinion,
-} from "@/shared/components/LicenseTable/api";
+  createTechnicalOpinion,
+  getProtocolApiError,
+  listAssignedProtocols,
+} from "@/shared/components/LicenseTable/remoteApi";
 import type { License } from "@/shared/components/LicenseTable/types";
-import { useAuth } from "@/shared/auth/auth-context";
 
 const initialValues: TechnicalOpinionForm = {
   processNumber: "",
@@ -17,30 +17,33 @@ const initialValues: TechnicalOpinionForm = {
 };
 
 export function useTechnicalOpinion() {
-  const { user } = useAuth();
   const [form, setForm] = useState<TechnicalOpinionForm>(initialValues);
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [loadingLicenses, setLoadingLicenses] = useState(true);
   const [error, setError] = useState("");
   const [licenses, setLicenses] = useState<License[]>([]);
 
   useEffect(() => {
     let mounted = true;
-    listLicenses().then((items) => {
-      if (mounted) {
-        setLicenses(
-          items.filter(
-            (license) =>
-              license.status === "EM_ANDAMENTO" &&
-              (!license.analystId || license.analystId === user?.id),
-          ),
-        );
-      }
-    });
+    listAssignedProtocols()
+      .then((items) => {
+        if (mounted) {
+          setLicenses(
+            items.filter((license) => license.status === "EM_ANDAMENTO"),
+          );
+        }
+      })
+      .catch((cause: unknown) => {
+        if (mounted) setError(getProtocolApiError(cause));
+      })
+      .finally(() => {
+        if (mounted) setLoadingLicenses(false);
+      });
     return () => {
       mounted = false;
     };
-  }, [user?.id]);
+  }, []);
 
   function handleChange<K extends keyof TechnicalOpinionForm>(
     field: K,
@@ -48,18 +51,19 @@ export function useTechnicalOpinion() {
   ) {
     setForm((prev) => {
       if (field === "processNumber" && typeof value === "string") {
-        const license = licenses.find((item) => item.id === value);
         return {
           ...prev,
           processNumber: value,
-          requesterName: license?.cliente.nome ?? prev.requesterName,
+          requesterName: "",
         };
       }
       return { ...prev, [field]: value };
     });
   }
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(
+    e: Pick<React.FormEvent, "preventDefault">,
+  ) {
     e.preventDefault();
     const license = licenses.find((item) => item.id === form.processNumber);
 
@@ -70,24 +74,16 @@ export function useTechnicalOpinion() {
         throw new Error("Selecione um processo em análise válido.");
       }
 
-      await registerTechnicalOpinion(license.id, {
+      await createTechnicalOpinion(license.id, {
         requesterName: form.requesterName,
         opinionDate: form.opinionDate,
         conclusion: form.conclusion,
         justification: form.justification,
         observations: form.observations,
-        analystId: user?.id,
-        analystName: user?.name,
-        technicalResponsibleId: license.protocolOwnerId,
-        technicalResponsibleName: license.protocolOwnerName,
       });
       setSubmitted(true);
     } catch (submitError) {
-      setError(
-        submitError instanceof Error
-          ? submitError.message
-          : "Não foi possível registrar o parecer.",
-      );
+      setError(getProtocolApiError(submitError));
     } finally {
       setLoading(false);
     }
@@ -110,6 +106,7 @@ export function useTechnicalOpinion() {
     licenses,
     submitted,
     loading,
+    loadingLicenses,
     error,
     isValid,
     handleChange,

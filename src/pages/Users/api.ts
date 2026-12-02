@@ -12,6 +12,7 @@ interface ApiUser {
   formacao: string | null;
   numeroRegistro: string | null;
   dataValidadeCadastro: string | null;
+  active?: boolean;
 }
 
 export interface UserInput {
@@ -42,6 +43,7 @@ function toUserDTO(user: ApiUser): UserDTO {
     formacao: user.formacao ?? "",
     numeroRegistro: user.numeroRegistro ?? "",
     dataValidadeCadastro: user.dataValidadeCadastro ?? "",
+    ...(user.active !== undefined && { active: user.active }),
   };
 }
 

@@ -40,6 +40,7 @@ const apiUser = {
   formacao: "Engenharia",
   numeroRegistro: "12345",
   dataValidadeCadastro: "2026-12-31",
+  active: true,
 };
 
 describe("user API", () => {
@@ -60,6 +61,7 @@ describe("user API", () => {
         formacao: apiUser.formacao,
         numeroRegistro: apiUser.numeroRegistro,
         dataValidadeCadastro: apiUser.dataValidadeCadastro,
+        active: true,
       },
     ]);
     expect(apiMock.get).toHaveBeenCalledWith("/users");

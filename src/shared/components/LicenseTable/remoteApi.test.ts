@@ -4,6 +4,7 @@ const { apiMock } = vi.hoisted(() => ({
   apiMock: {
     get: vi.fn(),
     post: vi.fn(),
+    patch: vi.fn(),
   },
 }));
 
@@ -13,6 +14,7 @@ import {
   createProtocol,
   downloadQueuedProtocolDocument,
   downloadProtocolDocument,
+  assignProtocolToAnalyst,
   getQueuedProtocol,
   getMyProtocol,
   getProtocolApiError,
@@ -33,6 +35,8 @@ const protocolResponse = {
   protocolOwnerName: "Ana Teipal",
   protocolOwnerEmail: "ana@example.com",
   protocolOwnerCpf: "123.456.789-10",
+  assignedAnalystId: null,
+  assignedAnalystName: null,
   documentos: [
     {
       id: "document-1",
@@ -160,6 +164,32 @@ describe("remote protocol API", () => {
       "/licenses/queue/license%2Fid/documents/document%2Fid",
       { responseType: "blob" },
     );
+  });
+
+  it("assigns an analyst and advances the protocol through the queue endpoint", async () => {
+    apiMock.patch.mockResolvedValue({
+      data: {
+        ...protocolResponse,
+        assignedAnalystId: "analyst-1",
+        assignedAnalystName: "Analista",
+        status: "EM_ANDAMENTO",
+      },
+    });
+
+    const updated = await assignProtocolToAnalyst(
+      protocolResponse.id,
+      "analyst-1",
+    );
+
+    expect(apiMock.patch).toHaveBeenCalledWith(
+      `/licenses/queue/${protocolResponse.id}/assignment`,
+      { analystId: "analyst-1" },
+    );
+    expect(updated).toMatchObject({
+      analystId: "analyst-1",
+      assignedAnalystName: "Analista",
+      status: "EM_ANDAMENTO",
+    });
   });
 
   it("extracts API messages and provides a fallback for unknown errors", () => {

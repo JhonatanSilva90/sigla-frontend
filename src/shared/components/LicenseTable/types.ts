@@ -95,6 +95,7 @@ export interface TechnicalResponsibleForm {
 export interface License {
   id: string;
   analystId?: string;
+  assignedAnalystName?: string;
   protocolOwnerId?: string;
   protocolOwnerName?: string;
   processo: string;

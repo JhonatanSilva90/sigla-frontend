@@ -24,6 +24,8 @@ interface ProtocolResponse {
   protocolOwnerName: string;
   protocolOwnerEmail?: string;
   protocolOwnerCpf?: string | null;
+  assignedAnalystId?: string | null;
+  assignedAnalystName?: string | null;
   documentos: ProtocolDocumentResponse[];
 }
 
@@ -53,6 +55,8 @@ function toLicense(protocol: ProtocolResponse, scope: "mine" | "queue" = "mine")
     dataProtocolo: protocol.dataProtocolo,
     protocolOwnerId: protocol.protocolOwnerId,
     protocolOwnerName: protocol.protocolOwnerName,
+    analystId: protocol.assignedAnalystId ?? undefined,
+    assignedAnalystName: protocol.assignedAnalystName ?? undefined,
     cliente: {
       nome: "Cliente não informado",
       cpf: "",
@@ -169,6 +173,17 @@ export async function getMyProtocol(id: string): Promise<License> {
 export async function getQueuedProtocol(id: string): Promise<License> {
   const response = await api.get<ProtocolResponse>(
     `/licenses/queue/${encodeURIComponent(id)}`,
+  );
+  return toLicense(response.data, "queue");
+}
+
+export async function assignProtocolToAnalyst(
+  licenseId: string,
+  analystId: string,
+): Promise<License> {
+  const response = await api.patch<ProtocolResponse>(
+    `/licenses/queue/${encodeURIComponent(licenseId)}/assignment`,
+    { analystId },
   );
   return toLicense(response.data, "queue");
 }

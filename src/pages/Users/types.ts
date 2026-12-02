@@ -9,4 +9,5 @@ export interface UserDTO {
   formacao?: string;
   numeroRegistro?: string;
   dataValidadeCadastro?: string;
+  active?: boolean;
 }

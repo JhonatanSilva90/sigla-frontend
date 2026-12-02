@@ -112,9 +112,9 @@ As telas gerais de licenças ainda usam dados mockados para:
 - Exibir edição apenas para os perfis e usuários autorizados
 - Excluir licença
 - Alterar o status persistido no mock
-- Atribuir analista a processos protocolados
+- Ações administrativas gerais de edição, exclusão e transição de status
 
-Os dados dessas telas vêm de `src/shared/components/LicenseTable/mocks/licenses.mock.ts` e são persistidos no `localStorage` pela API mockada em `src/shared/components/LicenseTable/api.ts`. A criação de protocolo e a tela de rastreamento do Responsável Técnico já usam os endpoints reais descritos abaixo.
+Os dados dessas telas vêm de `src/shared/components/LicenseTable/mocks/licenses.mock.ts` e são persistidos no `localStorage` pela API mockada em `src/shared/components/LicenseTable/api.ts`. Os fluxos dedicados de criação e rastreamento do Responsável Técnico, fila/atribuição do Coordenador, fila do Analista e registro de parecer técnico usam endpoints reais.
 
 Os detalhes de uma licença apresentam:
 
@@ -128,11 +128,9 @@ Os detalhes de uma licença apresentam:
 
 ### Coordenação de processos
 
-O coordenador visualiza processos protocolados e pode atribuir um analista antes de enviá-los para análise.
+O coordenador visualiza protocolos pendentes na fila dedicada e pode atribuir um analista ativo; a atribuição e a transição para `EM_ANDAMENTO` são persistidas pelo backend.
 
-Atualmente essa alteração ocorre apenas no estado React local, sem persistência.
-
-A partir da tela de detalhes, o coordenador pode registrar uma nova tramitação informando novo status, data, órgão e descrição. A operação atualiza simultaneamente o histórico, o status e o andamento da licença no mock persistido.
+As telas administrativas gerais ainda permitem tramitações com mudança de status apenas no mock. A API já registra a tramitação vinculada ao parecer técnico, mas ainda não oferece transições administrativas genéricas.
 
 ### Protocolo de licença
 
@@ -221,9 +219,9 @@ Datas vencidas são calculadas a partir dos dados mockados; nenhum contador é d
 - CRUD real de usuários com autorização por perfil
 - Fluxo real de criação, listagem e consulta de protocolos para o Responsável Técnico
 - Upload e download protegido de anexos do protocolo
-- Demais operações de licença ainda mockadas
-- Fluxo visual de parecer técnico
-- Envio visual de processo para análise
+- Operações gerais de edição, exclusão e transição de status ainda mockadas
+- Registro persistido de parecer técnico e tramitação correspondente
+- Atribuição persistida de protocolos ao analista
 - Notificações derivadas dos mocks
 - Build de produção e lint
 
@@ -231,9 +229,9 @@ Datas vencidas são calculadas a partir dos dados mockados; nenhum contador é d
 
 - Sessão baseada em cookie HTTP-only ou token seguro
 - Logout funcional
-- Integração real das telas gerais de licença e do fluxo de coordenação
-- Persistência de tramitações, atribuições, pareceres e títulos no backend
-- Dados de histórico e tramitações vindos da API
+- Integração real das telas gerais de licença e das transições administrativas de status
+- Persistência de títulos emitidos e das tramitações administrativas genéricas
+- Aplicar regra de negócio para avançar o status após um parecer, caso definida
 - Ações restantes dos menus contextuais
 - Loading, erros e mensagens vindos da API
 - Tratamento de sessão expirada
